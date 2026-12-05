@@ -10,7 +10,7 @@ import {
   type UseFormRegister,
   useForm,
 } from "react-hook-form";
-import { z } from "zod";
+import { z } from "zod/mini";
 import { SocialLink } from "@/components/layout/SocialLink";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -33,13 +33,12 @@ type FormStatus =
 type FormOnSubmit = NonNullable<ComponentProps<"form">["onSubmit"]>;
 
 const contactFormSchema = z.object({
-  name: z.string().trim().min(2, { error: "Name must be at least 2 characters." }),
-  email: z
+  name: z
     .string()
-    .trim()
-    .pipe(z.email({ error: "Invalid email address." })),
-  message: z.string().trim().min(1, { error: "Message is required." }),
-  _hp: z.string().optional(),
+    .check(z.trim(), z.minLength(2, { error: "Name must be at least 2 characters." })),
+  email: z.pipe(z.string().check(z.trim()), z.email({ error: "Invalid email address." })),
+  message: z.string().check(z.trim(), z.minLength(1, { error: "Message is required." })),
+  _hp: z.optional(z.string()),
 });
 
 type ContactFormValues = z.infer<typeof contactFormSchema>;
