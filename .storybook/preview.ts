@@ -3,7 +3,8 @@
 // @ts-expect-error - side-effect global CSS import accepted in Storybook environment
 import "@/styles/globals.css";
 import type { Decorator, Preview, StoryFn as SBStoryFn } from "@storybook/nextjs-vite";
-import { useEffect } from "react";
+import { domMax, LazyMotion } from "framer-motion";
+import { createElement, useEffect } from "react";
 
 // Global decorator to sync Storybook toolbar globals with data attributes on <html>
 const withEnvAttributes: Decorator = (StoryFn: SBStoryFn, context) => {
@@ -20,6 +21,11 @@ const withEnvAttributes: Decorator = (StoryFn: SBStoryFn, context) => {
   }, [reduceMotion, lowData]);
   return StoryFn(context.args, context);
 };
+
+// The app provides LazyMotion in its root layout, which stories do not render, and `m`
+// components cannot mount without it. domMax covers layout animations too.
+const withLazyMotion: Decorator = (StoryFn: SBStoryFn, context) =>
+  createElement(LazyMotion, { features: domMax, strict: true }, StoryFn(context.args, context));
 
 const preview: Preview = {
   parameters: {
@@ -64,7 +70,7 @@ const preview: Preview = {
       },
     },
   },
-  decorators: [withEnvAttributes],
+  decorators: [withEnvAttributes, withLazyMotion],
 };
 
 export default preview;

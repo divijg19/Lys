@@ -28,7 +28,7 @@ export const INTERACTION_DISTANCE = 8;
 export const FLOOR_HEIGHT = -3;
 
 /** The half-extent of the floor plane; points outside it are pulled in. */
-export const FLOOR_EXTENT = 18;
+const FLOOR_EXTENT = 18;
 
 /**
  * Convert a client-space pointer position into normalised device coordinates.

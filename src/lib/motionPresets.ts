@@ -23,19 +23,3 @@ export const staggerContainer = (stagger = 0.15, delayChildren = 0): Variants =>
     },
   },
 });
-
-// Subtle scale in (e.g., for hero image / feature cards)
-export const scaleIn: Variants = {
-  hidden: { opacity: 0, scale: 0.92 },
-  show: {
-    opacity: 1,
-    scale: 1,
-    transition: { type: "spring", duration: 0.7 },
-  },
-};
-
-// Helper to conditionally provide motion props respecting reduced motion at call site.
-export const motionProps = (reduce: boolean, variants?: Variants) =>
-  reduce
-    ? { variants: undefined, initial: undefined, animate: undefined, whileInView: undefined }
-    : { variants };

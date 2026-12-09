@@ -6,11 +6,11 @@
 
 "use client";
 
-import { shaderMaterial } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import { Color, type Mesh, type ShaderMaterial, type Vector3 } from "three";
 import { effectProgress } from "@/lib/effectsLifetime";
+import { shaderMaterial } from "@/lib/shaderMaterial";
 
 /*
  * How long a ripple lives, in seconds.

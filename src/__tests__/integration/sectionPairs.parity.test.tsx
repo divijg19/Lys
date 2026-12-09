@@ -2,11 +2,9 @@ import { cleanup, render, waitFor } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { About } from "@/components/sections/About";
-import { BlogPreview } from "@/components/sections/BlogPreview";
 import { Contact } from "@/components/sections/Contact";
 import { Experience } from "@/components/sections/Experience";
 import { Hero } from "@/components/sections/Hero";
-import { ProjectsPreview } from "@/components/sections/ProjectsPreview";
 
 /**
  * Structural parity between the plain and animated branches of every section pair.
@@ -151,16 +149,6 @@ const pairs: Pair[] = [
     name: "Experience",
     element: <Experience />,
     animatedMarker: '[data-section="experience-heading-animated"]',
-  },
-  {
-    name: "ProjectsPreview",
-    element: <ProjectsPreview />,
-    animatedMarker: 'section[data-section="projects-preview"][style]',
-  },
-  {
-    name: "BlogPreview",
-    element: <BlogPreview />,
-    animatedMarker: 'section[data-section="blog-preview"][style]',
   },
 ];
 

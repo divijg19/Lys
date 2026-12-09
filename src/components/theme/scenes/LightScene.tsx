@@ -10,7 +10,6 @@
 // Installs the Three.js console filter at module scope, before the scene mounts.
 import "./installThreeConsole";
 
-import { Canvas } from "@react-three/fiber";
 import { Suspense, useState } from "react";
 import { CameraRig } from "@/components/theme/effects/light/CameraRig";
 import { CelestialDebrisField } from "@/components/theme/effects/light/CelestialDebrisField";
@@ -18,6 +17,7 @@ import { HUD } from "@/components/theme/effects/light/HUD";
 import { TheAnomaly } from "@/components/theme/effects/light/TheAnomaly";
 // --- Import all the modularized, stable components ---
 import { Starfield } from "@/components/theme/effects/Starfield";
+import { SceneCanvas } from "@/components/theme/SceneCanvas";
 
 // --- The Main Scene Component ---
 const LightScene = () => {
@@ -47,7 +47,10 @@ const LightScene = () => {
       />
 
       {/* The main 3D canvas where the scene is rendered. */}
-      <Canvas camera={{ fov: 75, position: [0, 0, 40], near: 0.1, far: 80 }}>
+      <SceneCanvas
+        fallback={null}
+        camera={{ fov: 75, position: [0, 0, 40], near: 0.1, far: 80 }}
+      >
         <color
           attach="background"
           args={["#ffffff"]}
@@ -84,7 +87,7 @@ const LightScene = () => {
             hasReachedAnomaly={hasReachedAnomaly}
           />
         </Suspense>
-      </Canvas>
+      </SceneCanvas>
     </>
   );
 };

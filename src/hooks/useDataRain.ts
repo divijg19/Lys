@@ -6,6 +6,7 @@
 
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { measureCanvas } from "@/lib/canvasSize";
 
 // --- Constants ---
@@ -74,6 +75,7 @@ class Stream {
 // THE DEFINITIVE FIX: The function signature now accepts a RefObject where the generic
 // type itself can be null, perfectly matching the type provided by the component.
 export const useDataRain = (canvasRef: RefObject<HTMLCanvasElement | null>) => {
+  const reduceMotion = usePrefersReducedMotion();
   const streamsRef = useRef<Stream[]>([]);
   const animationFrameId = useRef<number>(0);
 
@@ -137,7 +139,8 @@ export const useDataRain = (canvasRef: RefObject<HTMLCanvasElement | null>) => {
       streamsRef.current.forEach((stream) => {
         stream.render(ctx, cssHeight, primaryColor, accentColor);
       });
-      animationFrameId.current = requestAnimationFrame(animate);
+      // A reduced-motion visitor gets this one drawn frame, then the loop stops.
+      if (!reduceMotion) animationFrameId.current = requestAnimationFrame(animate);
     };
 
     const start = () => {
@@ -180,5 +183,5 @@ export const useDataRain = (canvasRef: RefObject<HTMLCanvasElement | null>) => {
       window.removeEventListener("resize", debouncedSetup);
       document.removeEventListener("visibilitychange", onVisibilityChange);
     };
-  }, [canvasRef]);
+  }, [canvasRef, reduceMotion]);
 };

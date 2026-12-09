@@ -47,8 +47,15 @@ export function Hero() {
   const [typedTagline, setTypedTagline] = useState("");
   const [isDeleting, setIsDeleting] = useState(false);
   const currentTaglineLabel = taglines[taglineIndex] ?? bio.tagline ?? "";
+  /*
+   * The tagline is a typing animation, so it is motion. A visitor who asked for reduced motion
+   * gets the current tagline whole instead, and the effect below schedules no timer at all -- the
+   * timer was also what made the a11y tests warn about a state update outside `act`.
+   */
+  const displayedTagline = reduceMotion ? currentTaglineLabel : typedTagline;
 
   useEffect(() => {
+    if (reduceMotion) return;
     const fullText = taglines[taglineIndex] ?? "";
     // Simple, smooth loop: type -> hold -> delete -> brief gap -> next
     const initialDelayMs = typedTagline.length === 0 && !isDeleting ? 520 : 0;
@@ -81,7 +88,7 @@ export function Hero() {
     return () => {
       if (timeout) window.clearTimeout(timeout);
     };
-  }, [taglineIndex, typedTagline, isDeleting]);
+  }, [taglineIndex, typedTagline, isDeleting, reduceMotion]);
 
   /*
    * The terminal caret is a Cyberpunk signature, and it is a continuous CSS blink.
@@ -112,7 +119,7 @@ export function Hero() {
         greeting={greeting}
         greetingReady={clockHydrated}
         nameGradientClass={nameGradientClass}
-        tagline={typedTagline}
+        tagline={displayedTagline}
         taglineLabel={currentTaglineLabel}
         stackRibbons={[...HERO_STACK_RIBBONS]}
         reduceMotion={reduceMotion}
@@ -132,7 +139,7 @@ export function Hero() {
           greeting={greeting}
           greetingReady={clockHydrated}
           nameGradientClass={nameGradientClass}
-          tagline={typedTagline}
+          tagline={displayedTagline}
           taglineLabel={currentTaglineLabel}
           showCaret={showCaret}
         />

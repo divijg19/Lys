@@ -7,7 +7,6 @@
 
 "use client";
 
-import { PointMaterial, Points } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import type { ComponentPropsWithoutRef } from "react";
 import { useRef, useState } from "react";
@@ -73,7 +72,7 @@ export function Starfield({
   rotationYFactor = 60,
   // --- Passthrough Props ---
   ...props
-}: StarfieldProps & ComponentPropsWithoutRef<typeof Points>) {
+}: StarfieldProps & ComponentPropsWithoutRef<"points">) {
   const ref = useRef<ThreePoints>(null);
 
   // --- DEFINITIVE FIX: Replace `random.inSphere` with a mathematically stable method. ---
@@ -104,14 +103,18 @@ export function Starfield({
 
   return (
     <group rotation={[0, 0, Math.PI / 4]}>
-      <Points
+      <points
         ref={ref}
-        positions={sphere}
-        stride={3}
         frustumCulled={false}
         {...props}
       >
-        <PointMaterial
+        <bufferGeometry>
+          <bufferAttribute
+            attach="attributes-position"
+            args={[sphere, 3]}
+          />
+        </bufferGeometry>
+        <pointsMaterial
           transparent
           // --- Use configurable props ---
           color={color}
@@ -120,7 +123,7 @@ export function Starfield({
           sizeAttenuation={true}
           depthWrite={false}
         />
-      </Points>
+      </points>
     </group>
   );
 }

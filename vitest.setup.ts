@@ -4,6 +4,30 @@ import "@testing-library/jest-dom/vitest";
 import React from "react";
 import { vi } from "vitest";
 
+// React only enables act() warnings when this flag says the environment supports it. jsdom sets
+// it through the testing library; happy-dom does not, so it is declared explicitly.
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+// happy-dom implements the Web Animations API, and cancelling an animation rejects its
+// `finished` promise with an AbortError. motion-dom cancels animations on unmount without
+// handling that rejection, so the run ends with dozens of unhandled errors. Motion components
+// are mocked in tests anyway; a no-op Animation keeps the teardown quiet without hiding anything.
+if (typeof Element !== "undefined" && "animate" in Element.prototype) {
+  Element.prototype.animate = () =>
+    ({
+      currentTime: 0,
+      playbackRate: 1,
+      onfinish: null,
+      finished: Promise.resolve(),
+      cancel() {},
+      finish() {},
+      play() {},
+      pause() {},
+      addEventListener() {},
+      removeEventListener() {},
+    }) as unknown as Animation;
+}
+
 // Mock IntersectionObserver for Framer Motion
 class IntersectionObserver {
   observe() {}
@@ -71,6 +95,9 @@ try {
       },
     });
     Object.assign(fm, {
+      // `m` is the lazy component the app uses; it needs a LazyMotion provider in real use,
+      // which the passthrough mock removes the need for.
+      m: motionProxy,
       motion: motionProxy,
       AnimatePresence: ({ children }: { children?: React.ReactNode }) =>
         React.createElement(React.Fragment, null, children),

@@ -36,7 +36,10 @@ const keyStrengths = [
 ] as const;
 
 export function AboutContent({ headingGradient, headingAs = "h1" }: AboutContentProps) {
-  const [aboutImageSrc, setAboutImageSrc] = useState("/assets/images/about-photo.jpg");
+  // There is no about photo checked in (the old about-photo.jpg was a 0-byte placeholder, which
+  // made the optimiser answer 400 on every visit). Start on the placeholder; put a real image at
+  // /assets/images/about-photo.jpg and restore that path here when one exists.
+  const [aboutImageSrc, setAboutImageSrc] = useState("/assets/images/placeholder.svg");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {

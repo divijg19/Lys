@@ -1,7 +1,6 @@
 "use client";
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { Link as LinkIcon, X } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -36,11 +35,15 @@ function InlineTechIcon({
     );
   }
   return (
-    <Image
+    // Native <img> for a local SVG: the optimiser cannot improve vector bytes.
+    // biome-ignore lint/performance/noImgElement: local SVG icon -- the optimiser cannot improve it
+    <img
       src={path}
       alt={alt}
       width={48}
       height={48}
+      loading="lazy"
+      decoding="async"
       className={cn("h-12 w-12", className)}
     />
   );
@@ -182,7 +185,7 @@ export function ExpandedSkillModal({
       {/*
         The dismiss overlay.
 
-        `motion.button` rather than `motion.div`, so dismissing the dialog is reachable by
+        `m.button` rather than `m.div`, so dismissing the dialog is reachable by
         keyboard as well as by pointer. `data-overlay` keeps the focus trap from cycling onto it
         and `tabIndex={-1}` keeps it out of the page's tab order, so neither costs anything.
 
@@ -192,7 +195,7 @@ export function ExpandedSkillModal({
         following three -- visibly inconsistent. This restores the baseline fade while keeping
         the button.
       */}
-      <motion.button
+      <m.button
         // Same rule as the panel below: `animate` always carries the target, because an
         // undefined `animate` paired with `initial={false}` leaves framer on the initial values.
         initial={reduceMotion ? false : { opacity: 0 }}
@@ -206,7 +209,7 @@ export function ExpandedSkillModal({
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
         onClick={handleClose}
       />
-      <motion.div
+      <m.div
         // Reduced motion still gets the dialog; it simply arrives without the scale-up.
         //
         // `animate` is never undefined. Paired with `initial={false}`, an undefined `animate`
@@ -220,7 +223,7 @@ export function ExpandedSkillModal({
           reduceMotion ? undefined : { scale: 0.95, opacity: 0, transition: { duration: 0.15 } }
         }
         ref={dialogRef}
-        className="relative z-10 h-full max-h-144 w-full max-w-4xl overflow-hidden rounded-2xl border bg-linear-to-br from-card to-muted/20 shadow-2xl focus:outline-none"
+        className="relative z-10 h-full max-h-144 w-full max-w-4xl overflow-hidden rounded-2xl border bg-linear-to-br from-card to-muted/20 shadow-card-raised focus:outline-none"
       >
         <div className="h-full w-full p-8">
           <button
@@ -323,11 +326,9 @@ export function ExpandedSkillModal({
             </div>
           </div>
         </div>
-      </motion.div>
+      </m.div>
     </div>
   );
 
   return createPortal(dialog, document.body);
 }
-
-export default ExpandedSkillModal;

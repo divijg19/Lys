@@ -1,21 +1,21 @@
-import { blogs, projects } from "#velite";
+import { projects } from "#velite";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 3600;
+// Velite data is fixed at build time and there is no request data here, so the output is static.
+export const dynamic = "force-static";
 
 export async function GET() {
   const site = SITE_URL;
+  /*
+   * `date` is required by the project schema, so there is no fallback to "now" here. A
+   * `new Date()` fallback made the whole route dynamic for a value that never changes; without
+   * it the feed is prerendered once, like the sitemap.
+   */
   const items = [
-    ...blogs.map((b) => ({
-      title: b.title,
-      link: site + b.url,
-      date: b.date,
-      description: b.description,
-    })),
     ...projects.map((p) => ({
       title: p.title,
       link: site + p.url,
-      date: p.date || new Date().toISOString(),
+      date: p.date,
       description: p.description,
     })),
   ];

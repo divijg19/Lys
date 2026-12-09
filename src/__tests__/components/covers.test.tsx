@@ -1,10 +1,10 @@
 /**
  * @file: src/__tests__/components/covers.test.tsx
- * @description: The project and blog cover images.
+ * @description: The project cover images.
  *
  * The covers used to be loaded with `unoptimized`, which tells Next to serve the file as it is.
  * The one real cover in the repository is a 424 KB PNG, and that is what every visitor of the
- * projects and blog pages downloaded.
+ * projects page downloaded.
  *
  * The placeholder covers are empty files. The optimiser cannot read one, so the image has to
  * fall back to the placeholder graphic -- the same thing the About section has always done.
@@ -14,31 +14,18 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { BlogList } from "@/components/layout/BlogList";
 import { ProjectList } from "@/components/layout/ProjectList";
 
-// Deterministic data: one project and one blog post, each with a real cover path.
+// Deterministic data: one project with a real cover path.
 vi.mock("#velite", () => ({
   projects: [
     {
       slug: "lys",
       title: "Lys Portfolio",
       url: "/projects/lys",
-      cover: "/assets/images/projects/Lys.png",
+      cover: "/assets/images/projects/Lys.webp",
       description: "A portfolio",
       tags: ["next"],
-    },
-  ],
-  blogs: [
-    {
-      slug: "next",
-      title: "My Journey with Next.js",
-      url: "/blog/next",
-      date: "2024-06-10",
-      tags: ["next"],
-      cover: "/assets/images/projects/Lys.png",
-      description: "A post",
-      readingTime: "3 min",
     },
   ],
 }));
@@ -47,9 +34,9 @@ describe("the cover images", () => {
   it("are sized for the list they sit in", () => {
     render(<ProjectList />);
 
-    // Two columns from the small breakpoint up.
+    // Two columns from the small breakpoint up, capped by the page's max-w-5xl container.
     expect(screen.getByAltText(/cover image for lys portfolio/i).getAttribute("sizes")).toBe(
-      "(min-width: 640px) 50vw, 100vw"
+      "(min-width: 1024px) 496px, (min-width: 640px) 50vw, 100vw"
     );
   });
 
@@ -62,18 +49,6 @@ describe("the cover images", () => {
     expect(screen.getByAltText(/cover image for lys portfolio/i).getAttribute("src")).toContain(
       "placeholder.svg"
     );
-  });
-
-  it("are sized for the blog list too", () => {
-    render(<BlogList />);
-
-    // A single column on small screens, a row on wide ones where the cover takes a third.
-    const sizes = screen
-      .getAllByRole("img")
-      .map((image) => image.getAttribute("sizes"))
-      .filter(Boolean);
-
-    expect(sizes).toContain("(min-width: 640px) 33vw, 100vw");
   });
 });
 

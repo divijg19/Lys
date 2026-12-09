@@ -4,11 +4,16 @@ import type { NextConfig } from "next";
 const isProd = process.env.NODE_ENV === "production";
 
 const nextConfig: NextConfig = {
-  pageExtensions: ["js", "jsx", "ts", "tsx"],
-  // `resend` is a server-only SDK and pulls in a sizeable dependency tree of its own. Bundling it
-  // into the route handler added ~216 KB of server code that is never used in the browser and never
-  // benefits from bundling: it is a Node library, loaded from node_modules at runtime.
-  serverExternalPackages: ["resend"],
+  // Tailwind runs through its native Turbopack loader rather than PostCSS. Turbopack is the
+  // builder here, and Tailwind's own docs recommend this integration for it; Turbopack already
+  // uses Lightning CSS for everything else, so no PostCSS config is needed at all.
+  turbopack: {
+    rules: {
+      "*.css": {
+        loaders: ["@tailwindcss/turbopack"],
+      },
+    },
+  },
   async headers() {
     // Disable CSP/security headers in dev to unblock react-refresh (unsafe-eval not needed in prod build output)
     if (!isProd) return [];
@@ -40,18 +45,17 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       { source: "/cv", destination: "/resume.pdf", permanent: false },
+      // The blog now lives on Exegesis; until it launches, every old URL lands on the hub page.
+      // `:slug+` (one or more) so /blog itself does not redirect to itself.
       { source: "/blogs", destination: "/blog", permanent: true },
-      { source: "/blogs/:slug*", destination: "/blog/:slug*", permanent: true },
+      { source: "/blogs/:slug*", destination: "/blog", permanent: true },
+      { source: "/blog/:slug+", destination: "/blog", permanent: true },
     ];
   },
   images: {
     formats: ["image/avif", "image/webp"],
     qualities: [75, 95],
     dangerouslyAllowSVG: true,
-    remotePatterns: [
-      { protocol: "https", hostname: "images.unsplash.com" },
-      { protocol: "https", hostname: "cdn.sanity.io" },
-    ],
   },
   reactStrictMode: true,
   poweredByHeader: false,

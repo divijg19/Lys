@@ -16,7 +16,7 @@ Lys is a laptop-first web-based performance‑focused, multi‑aesthetic develop
 | 3D / FX        | Procedural city alley (alley scroll + divergence), lightning bolts, data rain, starfield, flowing plane, particles, ripples, anomaly scene |
 | Performance    | Centralized effect loops, memoized scene data, ref‑based decay logic, conditional rendering (low‑data / reduced‑motion)                    |
 | Accessibility  | Skip link, semantic MDX rendering, reduced motion & data fallbacks, keyboard focus integrity                                               |
-| Content System | MDX blog & project pages (Velite pipeline), YAML structured bio / expertise / resume data                                                  |
+| Content System | MDX project pages (Velite pipeline), YAML structured bio / expertise / resume data                                                         |
 | Tooling        | Biome (lint+format), Vitest, Storybook, type‑safe theme registry, strict tsconfig                                                          |
 
 ## 🧱 Architecture
@@ -33,7 +33,7 @@ src/
 			ThemeProvider  # next-themes wrapper (data-theme attribute)
 	content/           # MDX + YAML (Velite processed)
 	hooks/             # Scroll, theme, data rain, motion prefs
-	lib/               # Fonts, icons, themes registry, utils, types
+	lib/               # Fonts, themes registry, utils, types
 	styles/            # Global CSS + animations
 ```
 
@@ -68,14 +68,18 @@ Single source of truth: `lib/themes.ts` exports `themes` & `THEME_NAMES`. `Theme
 | Biome     | Unified lint + format (scripts: `lint`, `format`)   |
 | Vitest    | Unit / component tests (scripts: `test`, `test:ci`) |
 | Storybook | UI surface exploration (`storybook`)                |
-| Velite    | Static content build (blogs, projects)              |
+| Velite    | Static content build (projects, YAML collections)   |
 | Bun       | Package + runtime speed                             |
 
 ### Scripts
 
 - `bun run dev` – Dev server + Velite watch
 - `bun run build` – Clean, content build, Next production build
-- `bun run qa` – Type check + lint + tests
+- `bun run test` – Production build, then the unit suite
+- `bun run test:ci` – Unit suite with coverage thresholds
+- `bun run check:bundle` – Initial-JS budget and three.js isolation check
+- `bun run test:e2e:smoke` – Browser smoke test against a running server
+- `bun run qa` – Lint, type check, tests, build and bundle budget
 
 ## ♿ Accessibility & Preferences
 
@@ -95,9 +99,8 @@ Single source of truth: `lib/themes.ts` exports `themes` & `THEME_NAMES`. `Theme
 
 Velite ingests:
 
-- `/content/blogs/*.mdx`
-- `/content/projects/*.mdx`
-- YAML index files (bio, expertise, resume, services)
+- `src/content/projects/*.mdx`
+- YAML index files (bio, expertise, resume)
 
 Generates typed artifacts consumed in pages & lists.
 

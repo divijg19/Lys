@@ -1,9 +1,9 @@
 // src/components/layout/MdxContent.tsx
 
-import Image from "next/image";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import rehypeAutolinkHeadings from "rehype-autolink-headings";
 import rehypeSlug from "rehype-slug";
+import remarkGfm from "remark-gfm";
 
 // You can define custom components to be used inside your MDX files.
 // This allows you to style standard HTML elements or create custom interactive components.
@@ -68,13 +68,17 @@ const components = {
     }
     return (
       <span className="my-8 block">
-        <Image
+        {/*
+          A native <img>: Markdown images carry no dimensions, and next/image requires them.
+          Forcing 800x450 stretched every non-16:9 image; `h-auto` keeps the real ratio instead.
+        */}
+        {/* biome-ignore lint/performance/noImgElement: MDX images have no dimensions for next/image */}
+        <img
           src={typeof props.src === "string" ? props.src : ""}
-          alt={props.alt ?? "Image"}
-          width={800}
-          height={450}
-          sizes="(max-width: 768px) 100vw, 800px"
-          className="rounded-lg border"
+          alt={props.alt ?? ""}
+          loading="lazy"
+          decoding="async"
+          className="h-auto w-full rounded-lg border"
         />
         {props.alt && (
           <figcaption className="mt-2 text-center text-muted-foreground text-sm">
@@ -125,16 +129,15 @@ const components = {
 };
 
 interface MdxProps {
-  /**
-   * The compiled MDX code string to render.
-   * This is the output from Velite's `s.mdx()` schema field.
-   */
+  /** Raw MDX source, read from the project's content file at build time. */
   code: string;
 }
 
 /**
- * A world-class, server-side component for rendering compiled MDX content.
- * It uses `next-mdx-remote` for safe and performant rendering.
+ * A server-side component for rendering MDX content.
+ *
+ * It compiles the raw MDX with `next-mdx-remote` at build time (every page that uses it is static),
+ * so tables, task lists and autolinks need `remark-gfm`, and heading anchors need the rehype pair.
  */
 export function MdxContent({ code }: MdxProps) {
   return (
@@ -144,6 +147,7 @@ export function MdxContent({ code }: MdxProps) {
         components={components}
         options={{
           mdxOptions: {
+            remarkPlugins: [remarkGfm],
             rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings],
           },
         }}

@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import { Resend } from "resend";
 import { z } from "zod";
 import { getServerEnv } from "@/lib/env.server";
 
@@ -89,20 +88,25 @@ export async function POST(request: Request) {
       );
     }
 
-    const resend = new Resend(env.data.RESEND_API_KEY);
-
     const { name, email, message } = parsed.data;
     const safeName = singleLine(name);
     const safeMessage = escapeHtml(message).replace(/\n/g, "<br>");
 
     // 2. --- SEND THE EMAIL ---
-    const { data, error } = await resend.emails.send({
-      from: "Portfolio Contact <onboarding@resend.dev>", // A more professional "from" name
-      to: "divijganjoo2003@gmail.com", // Your personal email address
-      subject: `New Message from ${safeName} via your Portfolio`,
-      replyTo: email, // This allows you to "Reply" directly to the user's email.
-      // A beautifully formatted HTML email body. Everything the sender controls is escaped.
-      html: `
+    // The Resend REST API directly: the SDK only wrapped this one POST.
+    const providerResponse = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${env.data.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: "Portfolio Contact <onboarding@resend.dev>", // A more professional "from" name
+        to: "divijganjoo2003@gmail.com", // Your personal email address
+        subject: `New Message from ${safeName} via your Portfolio`,
+        reply_to: email, // This allows you to "Reply" directly to the user's email.
+        // A beautifully formatted HTML email body. Everything the sender controls is escaped.
+        html: `
         <h1>New Contact Form Submission</h1>
         <p>You have received a new message from your portfolio contact form.</p>
         <hr>
@@ -114,14 +118,15 @@ export async function POST(request: Request) {
         <h2>Message:</h2>
         <p>${safeMessage}</p>
         <hr>
-        <p><small>This email was sent from your portfolio's contact form.</small></p>
-      `,
+          <p><small>This email was sent from your portfolio's contact form.</small></p>
+        `,
+      }),
     });
 
-    if (error) {
-      // If Resend has an error, return a server error message. Details stay in the server log,
-      // not in the response body.
-      console.error("[contact] Resend failed:", error);
+    const data = await providerResponse.json().catch(() => null);
+    if (!providerResponse.ok) {
+      // The provider's error stays in the server log, never in the response body.
+      console.error("[contact] Resend failed:", data);
       return NextResponse.json({ message: "Error sending email" }, { status: 500 });
     }
 

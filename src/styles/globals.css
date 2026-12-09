@@ -46,6 +46,18 @@
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
+
+  /*
+   * Card elevation.
+   *
+   * Two layers, not one: a tight contact shadow (1-2px blur) grounds the card on the surface,
+   * and a wide, low-alpha ambient shadow suggests height. Tailwind's single-layer scale jumps
+   * from shadow-sm to shadow-xl, which reads as a hard blob; these differ by only a few
+   * percent of alpha between states, which is how elevation is perceived.
+   */
+  --shadow-card: 0 1px 2px hsl(0 0% 0% / 0.04), 0 6px 20px -10px hsl(0 0% 0% / 0.1);
+  --shadow-card-hover: 0 1px 2px hsl(0 0% 0% / 0.05), 0 10px 28px -12px hsl(0 0% 0% / 0.14);
+  --shadow-card-raised: 0 1px 2px hsl(0 0% 0% / 0.06), 0 16px 40px -16px hsl(0 0% 0% / 0.18);
 }
 
 /* 3. --- MULTI-THEME DEFINITIONS --- */

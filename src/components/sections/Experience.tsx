@@ -33,7 +33,7 @@ function StaticTimelineItem({
       <div className="-translate-x-1/2 absolute top-6 left-1/2 hidden h-4 w-4 rounded-full bg-primary md:block" />
       <div
         className={cn(
-          "w-full rounded-xl border bg-card p-8 shadow-sm",
+          "w-full rounded-xl border bg-card p-8 shadow-card",
           isLeft ? "md:col-start-1 md:text-right" : "md:col-start-2 md:text-left"
         )}
       >

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { Contact } from "@/components/sections/Contact";
 
 /**
@@ -10,12 +10,25 @@ import { Contact } from "@/components/sections/Contact";
  * a keyboard user was dropped out of the form with nothing focused and no route to the result.
  */
 
-/** Fill the form with valid values matching the zod schema. */
-function fillValidForm() {
-  fireEvent.change(screen.getByLabelText(/name/i), { target: { value: "Test Person" } });
+/**
+ * Fill the form with valid values matching the zod schema.
+ *
+ * The form lives behind a lazy import (the validation stack is its own chunk), so the fields
+ * are awaited rather than assumed to exist on the first tick.
+ */
+async function fillValidForm() {
+  fireEvent.change(await screen.findByLabelText(/name/i), {
+    target: { value: "Test Person" },
+  });
   fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "test@example.com" } });
   fireEvent.change(screen.getByLabelText(/message/i), { target: { value: "A real message." } });
 }
+
+beforeAll(async () => {
+  // Warm the lazily imported form so its chunk resolves before the first render; otherwise the
+  // first `findByLabelText` can race the import under load.
+  await import("@/components/sections/ContactForm");
+});
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -30,7 +43,7 @@ describe("contact form focus on result", () => {
     );
 
     render(<Contact />);
-    fillValidForm();
+    await fillValidForm();
     fireEvent.click(screen.getByRole("button", { name: /^send/i }));
 
     const heading = await waitFor(() => screen.getByRole("heading", { name: /thank you/i }));
@@ -52,7 +65,7 @@ describe("contact form focus on result", () => {
     );
 
     render(<Contact />);
-    fillValidForm();
+    await fillValidForm();
     fireEvent.click(screen.getByRole("button", { name: /^send/i }));
 
     const reset = await waitFor(() =>
@@ -71,7 +84,7 @@ describe("contact form focus on result", () => {
     );
 
     render(<Contact />);
-    fillValidForm();
+    await fillValidForm();
     fireEvent.click(screen.getByRole("button", { name: /^send/i }));
 
     const retry = await waitFor(() => screen.getByRole("button", { name: /try again/i }));
@@ -87,7 +100,7 @@ describe("contact form focus on result", () => {
     );
 
     render(<Contact />);
-    fillValidForm();
+    await fillValidForm();
     fireEvent.click(screen.getByRole("button", { name: /^send/i }));
 
     await waitFor(() => screen.getByRole("heading", { name: /thank you/i }));

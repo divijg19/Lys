@@ -1,6 +1,6 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import {
   DoubleSide,
@@ -10,6 +10,7 @@ import {
   type MeshStandardMaterial,
   type PerspectiveCamera,
 } from "three";
+import { SceneCanvas } from "@/components/theme/SceneCanvas";
 import { useDataRain } from "@/hooks/useDataRain";
 import { rescalePoints } from "@/lib/canvasSize";
 import { frameRateIndependentFactor } from "@/lib/motion";
@@ -657,7 +658,10 @@ export function CitySilhouette() {
     let rafId = 0;
     let flashTimeout: ReturnType<typeof setTimeout> | undefined;
     let secondaryTimeout: ReturnType<typeof setTimeout> | undefined;
-    let paused = document.visibilityState === "hidden";
+    // Read once at setup rather than through a hook: this effect owns an imperative rAF loop
+    // and must not re-run when the preference changes. Reduced motion means no lightning at all.
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let paused = document.visibilityState === "hidden" || reduceMotion;
 
     const createBolt = () => {
       const startX = (0.1 + Math.random() * 0.8) * width;
@@ -779,7 +783,7 @@ export function CitySilhouette() {
     };
 
     const onVisibilityChange = () => {
-      paused = document.visibilityState === "hidden";
+      paused = document.visibilityState === "hidden" || reduceMotion;
       if (paused) {
         stopRaf();
       } else {
@@ -920,7 +924,8 @@ export function CitySilhouette() {
       </div>
 
       {/* 3D Scene with side buildings only */}
-      <Canvas
+      <SceneCanvas
+        fallback={null}
         camera={{ position: [0, 1.6, -2], fov: 75 }}
         gl={{
           antialias: true,
@@ -932,7 +937,7 @@ export function CitySilhouette() {
         style={{ background: "transparent", zIndex: 6 }}
       >
         <AlleyScene />
-      </Canvas>
+      </SceneCanvas>
 
       {/* Data rain layer - visible between 3D buildings */}
       <canvas

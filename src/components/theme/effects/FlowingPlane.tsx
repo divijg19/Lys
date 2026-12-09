@@ -6,12 +6,12 @@
 
 "use client";
 
-import { shaderMaterial } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { type RefObject, useEffect, useMemo, useRef } from "react";
 import { Color, type Mesh, type ShaderMaterial, type Texture, Vector3 } from "three";
-import { frameRateIndependentDecay } from "@/lib/motion";
+import { frameRateIndependentDecay, frameRateIndependentFactor } from "@/lib/motion";
 import { createNoiseTexture } from "@/lib/noiseTexture";
+import { shaderMaterial } from "@/lib/shaderMaterial";
 
 const FlowingPlaneMaterial = shaderMaterial(
   {
@@ -21,14 +21,19 @@ const FlowingPlaneMaterial = shaderMaterial(
     uAccent: new Color(0.95, 0.75, 0.9),
     uClickPosition: new Vector3(0, 0, 0),
     uClickStrength: 0.0,
+    uPointer: new Vector3(0, 0, 0),
+    uPointerStrength: 0.0,
     uNoise: null,
   },
   `
     uniform float uTime;
     uniform vec3 uClickPosition;
     uniform float uClickStrength;
+    uniform vec3 uPointer;
+    uniform float uPointerStrength;
     uniform sampler2D uNoise;
     varying float vDisplacement;
+    varying float vPointer;
     varying vec2 vUv;
 
     /*
@@ -62,8 +67,14 @@ const FlowingPlaneMaterial = shaderMaterial(
       float dist = distance(pos.xy, uClickPosition.xy);
       float ripple = sin(dist * 2.2 - uTime * 2.2) * uClickStrength;
       ripple *= (1.0 - smoothstep(0.0, 2.2, dist));
-      pos.z += totalNoise + ripple * 0.35;
+
+      // The cursor's local well: a soft, stationary lift that follows the pointer.
+      float pointerDist = distance(pos.xy, uPointer.xy);
+      float pointerWell = exp(-pointerDist * pointerDist * 0.05) * uPointerStrength;
+
+      pos.z += totalNoise + ripple * 0.35 + pointerWell * 0.8;
       vDisplacement = pos.z;
+      vPointer = pointerWell;
       gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
     }`,
   `
@@ -72,6 +83,7 @@ const FlowingPlaneMaterial = shaderMaterial(
     uniform vec3 uSecondary;
     uniform vec3 uAccent;
     varying float vDisplacement;
+    varying float vPointer;
     varying vec2 vUv;
     void main() {
       float distToCenter = distance(vUv, vec2(0.5));
@@ -84,7 +96,7 @@ const FlowingPlaneMaterial = shaderMaterial(
       float glow = smoothstep(-0.22, 0.28, vDisplacement) * 0.55 + 0.45;
       float glint = smoothstep(0.8, 1.0, flow) * 0.06;
 
-      vec3 finalColor = base * glow + uAccent * glint;
+      vec3 finalColor = base * glow + uAccent * glint + uAccent * vPointer * 0.45;
 
       /*
        * The alpha is deliberately low.
@@ -99,7 +111,7 @@ const FlowingPlaneMaterial = shaderMaterial(
        * place: the stacking multiplies the per-fragment alpha several times over, so the value
        * here is a fraction of what the surface ends up showing.
        */
-      float alpha = (0.05 + 0.08 * centerFade) * edgeFade;
+      float alpha = (0.05 + 0.08 * centerFade) * edgeFade + vPointer * 0.02;
       gl_FragColor = vec4(finalColor, alpha);
     }`
 );
@@ -112,6 +124,8 @@ interface IFlowingPlaneMaterial extends ShaderMaterial {
     uAccent: { value: Color };
     uClickPosition: { value: Vector3 };
     uClickStrength: { value: number };
+    uPointer: { value: Vector3 };
+    uPointerStrength: { value: number };
     uNoise: { value: Texture | null };
   };
 }
@@ -120,14 +134,18 @@ type FlowingPlaneProps = {
   primaryColor: Color;
   secondaryColor: Color;
   accentColor: Color;
-  latestClickPosition: Vector3 | null;
+  /** Latest pointer position on the camera-facing surface, in world space. */
+  pointer: RefObject<Vector3>;
+  /** The last press, with a monotonically increasing id so repeats are distinguishable. */
+  click: RefObject<{ point: Vector3; id: number } | null>;
 };
 
 export const FlowingPlane = ({
   primaryColor,
   secondaryColor,
   accentColor,
-  latestClickPosition,
+  pointer,
+  click,
 }: FlowingPlaneProps) => {
   const ref = useRef<IFlowingPlaneMaterial>(null);
   const meshRef = useRef<Mesh>(null);
@@ -158,19 +176,33 @@ export const FlowingPlane = ({
    */
   useEffect(() => () => material.dispose(), [material]);
 
-  useEffect(() => {
-    if (latestClickPosition && ref.current && meshRef.current) {
-      const local = latestClickPosition.clone();
-      meshRef.current.worldToLocal(local);
-      ref.current.uniforms.uClickPosition.value.copy(local);
+  const smoothedPointer = useRef(new Vector3());
+  const localPoint = useRef(new Vector3());
+  const seenClickId = useRef(0);
+
+  useFrame(({ clock }, delta) => {
+    if (!ref.current || !meshRef.current) return;
+    ref.current.uniforms.uTime.value = clock.getElapsedTime();
+
+    // Follow the cursor. The damping is expressed per second, so it feels the same at any
+    // refresh rate.
+    localPoint.current.copy(pointer.current);
+    meshRef.current.worldToLocal(localPoint.current);
+    smoothedPointer.current.lerp(localPoint.current, frameRateIndependentFactor(0.18, delta));
+    ref.current.uniforms.uPointer.value.copy(smoothedPointer.current);
+    ref.current.uniforms.uPointerStrength.value = 1;
+
+    // A press is an impulse, not a state: apply each one exactly once.
+    const clickEvent = click.current;
+    if (clickEvent && clickEvent.id !== seenClickId.current) {
+      seenClickId.current = clickEvent.id;
+      localPoint.current.copy(clickEvent.point);
+      meshRef.current.worldToLocal(localPoint.current);
+      ref.current.uniforms.uClickPosition.value.copy(localPoint.current);
       clickStrengthRef.current = 1.0;
       ref.current.uniforms.uClickStrength.value = 1.0;
     }
-  }, [latestClickPosition]);
 
-  useFrame(({ clock }, delta) => {
-    if (!ref.current) return;
-    ref.current.uniforms.uTime.value = clock.getElapsedTime();
     const cs = clickStrengthRef.current;
     if (cs > 0.0005) {
       /*

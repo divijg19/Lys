@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import type { PropsWithChildren } from "react";
 
 type ContactAnimatedProps = PropsWithChildren<{
@@ -9,7 +9,7 @@ type ContactAnimatedProps = PropsWithChildren<{
 
 export function ContactAnimated({ sectionId, children }: ContactAnimatedProps) {
   return (
-    <motion.section
+    <m.section
       id={sectionId}
       className="mx-auto w-full max-w-7xl px-4 py-16"
       initial={{ opacity: 0, y: 24 }}
@@ -19,6 +19,6 @@ export function ContactAnimated({ sectionId, children }: ContactAnimatedProps) {
       data-section="contact"
     >
       {children}
-    </motion.section>
+    </m.section>
   );
 }
