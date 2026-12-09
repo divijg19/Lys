@@ -8,8 +8,8 @@
 
 import { useFrame } from "@react-three/fiber";
 import { type RefObject, useEffect, useMemo, useRef } from "react";
-import { Color, type Mesh, type ShaderMaterial, type Texture, Vector3 } from "three";
-import { frameRateIndependentDecay, frameRateIndependentFactor } from "@/lib/motion";
+import { Color, type Mesh, type ShaderMaterial, type Texture, Vector3, Vector4 } from "three";
+import { frameRateIndependentFactor } from "@/lib/motion";
 import { createNoiseTexture } from "@/lib/noiseTexture";
 import { shaderMaterial } from "@/lib/shaderMaterial";
 
@@ -19,22 +19,23 @@ const FlowingPlaneMaterial = shaderMaterial(
     uPrimary: new Color(0.8, 0.7, 0.9),
     uSecondary: new Color(0.7, 0.85, 0.9),
     uAccent: new Color(0.95, 0.75, 0.9),
-    uClickPosition: new Vector3(0, 0, 0),
-    uClickStrength: 0.0,
+    // Four ripple slots: xy = local position, z = start time, w = strength.
+    uRipples: Array.from({ length: 4 }, () => new Vector4(0, 0, -100, 0)),
     uPointer: new Vector3(0, 0, 0),
     uPointerStrength: 0.0,
     uNoise: null,
   },
   `
     uniform float uTime;
-    uniform vec3 uClickPosition;
-    uniform float uClickStrength;
+    uniform vec4 uRipples[4];
     uniform vec3 uPointer;
     uniform float uPointerStrength;
     uniform sampler2D uNoise;
     varying float vDisplacement;
     varying float vPointer;
+    varying float vRipple;
     varying vec2 vUv;
+    varying vec3 vViewPosition;
 
     /*
      * The displacement, from a noise texture rather than from noise in the shader.
@@ -64,18 +65,38 @@ const FlowingPlaneMaterial = shaderMaterial(
       float detailNoise = texture2D(uNoise, (pos.xy * 0.22 + uTime * 0.06) * 0.125).g * 2.0 - 1.0;
       detailNoise *= 0.08;
       float totalNoise = baseNoise + detailNoise;
-      float dist = distance(pos.xy, uClickPosition.xy);
-      float ripple = sin(dist * 2.2 - uTime * 2.2) * uClickStrength;
-      ripple *= (1.0 - smoothstep(0.0, 2.2, dist));
+      /*
+       * The ripples are waves in the same liquid, not rings floating in front of it.
+       *
+       * Each slot is a disturbance with an age; the wave travels slowly outwards and fades with
+       * both distance and age. The flow noise above bends it, so it reads as the surface moving
+       * rather than a decal. Branch-free: slots are always in the loop, and the live factor zeroes the dead ones.
+       */
+      float ripple = 0.0;
+      for (int i = 0; i < 4; i++) {
+        vec4 slot = uRipples[i];
+        float age = uTime - slot.z;
+        // The centre drifts as it ages, so the wave travels with the flow instead of being
+        // pinned to the click point.
+        vec2 drift = vec2(0.05, 0.02) * age;
+        float d = distance(pos.xy, slot.xy + drift);
+        float live = step(0.0, age) * step(age, 6.0) * step(0.001, slot.w);
+        ripple += sin(d * 1.6 - age * 2.2) * exp(-d * 0.22) * exp(-age * 0.45) * live * slot.w;
+      }
 
       // The cursor's local well: a soft, stationary lift that follows the pointer.
       float pointerDist = distance(pos.xy, uPointer.xy);
       float pointerWell = exp(-pointerDist * pointerDist * 0.05) * uPointerStrength;
 
-      pos.z += totalNoise + ripple * 0.35 + pointerWell * 0.8;
+      pos.z += totalNoise + ripple * 0.9 + pointerWell * 0.8;
       vDisplacement = pos.z;
       vPointer = pointerWell;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+      vRipple = ripple;
+
+      // Passed to the fragment shader so it can derive flat per-triangle normals.
+      vec4 mvPosition = modelViewMatrix * vec4(pos, 1.0);
+      vViewPosition = mvPosition.xyz;
+      gl_Position = projectionMatrix * mvPosition;
     }`,
   `
     uniform float uTime;
@@ -84,7 +105,9 @@ const FlowingPlaneMaterial = shaderMaterial(
     uniform vec3 uAccent;
     varying float vDisplacement;
     varying float vPointer;
+    varying float vRipple;
     varying vec2 vUv;
+    varying vec3 vViewPosition;
     void main() {
       float distToCenter = distance(vUv, vec2(0.5));
       float centerFade = smoothstep(0.85, 0.15, distToCenter);
@@ -96,7 +119,31 @@ const FlowingPlaneMaterial = shaderMaterial(
       float glow = smoothstep(-0.22, 0.28, vDisplacement) * 0.55 + 0.45;
       float glint = smoothstep(0.8, 1.0, flow) * 0.06;
 
-      vec3 finalColor = base * glow + uAccent * glint + uAccent * vPointer * 0.45;
+      /*
+       * Faceted shading without drawn triangles.
+       *
+       * Derivatives are constant across a triangle, so this normal is the triangle's own: the
+       * surface shades flat, plane by plane, and the low-poly structure is visible through the
+       * light rather than as outlines.
+       */
+      vec3 facetNormal = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition)));
+      vec3 lightDir = normalize(vec3(-0.35, 0.55, 0.8));
+      float facetValue = 0.55 + 0.45 * abs(dot(facetNormal, lightDir));
+
+      /*
+       * The facets are high-frequency where the plane compresses towards the horizon, which
+       * shimmers. Near the viewer they are the look; far away they fade back to a flat shade.
+       */
+      float viewDistance = length(vViewPosition);
+      float facetFade = 1.0 - smoothstep(14.0, 32.0, viewDistance);
+      float facet = mix(1.0, facetValue, facetFade);
+
+      // Ripples carry light as well as displacement, so the wave reads on the surface.
+      float rippleLight = smoothstep(0.0, 0.35, abs(vRipple));
+
+      vec3 finalColor =
+        (base * glow + uAccent * glint + uAccent * vPointer * 0.45 + uAccent * rippleLight * 0.25) *
+        facet;
 
       /*
        * The alpha is deliberately low.
@@ -111,7 +158,10 @@ const FlowingPlaneMaterial = shaderMaterial(
        * place: the stacking multiplies the per-fragment alpha several times over, so the value
        * here is a fraction of what the surface ends up showing.
        */
-      float alpha = (0.05 + 0.08 * centerFade) * edgeFade + vPointer * 0.02;
+      // Dissolve into the background with distance instead of ending on a visible edge.
+      float horizonFade = 1.0 - smoothstep(20.0, 38.0, viewDistance);
+      float alpha =
+        ((0.05 + 0.08 * centerFade) * edgeFade + vPointer * 0.02 + rippleLight * 0.03) * horizonFade;
       gl_FragColor = vec4(finalColor, alpha);
     }`
 );
@@ -122,8 +172,7 @@ interface IFlowingPlaneMaterial extends ShaderMaterial {
     uPrimary: { value: Color };
     uSecondary: { value: Color };
     uAccent: { value: Color };
-    uClickPosition: { value: Vector3 };
-    uClickStrength: { value: number };
+    uRipples: { value: Vector4[] };
     uPointer: { value: Vector3 };
     uPointerStrength: { value: number };
     uNoise: { value: Texture | null };
@@ -134,8 +183,10 @@ type FlowingPlaneProps = {
   primaryColor: Color;
   secondaryColor: Color;
   accentColor: Color;
-  /** Latest pointer position on the camera-facing surface, in world space. */
+  /** Latest pointer position on the liquid surface (the floor plane), in world space. */
   pointer: RefObject<Vector3>;
+  /** Whether the pointer is over the page, so the well can ease in and out. */
+  pointerActive: RefObject<boolean>;
   /** The last press, with a monotonically increasing id so repeats are distinguishable. */
   click: RefObject<{ point: Vector3; id: number } | null>;
 };
@@ -145,11 +196,11 @@ export const FlowingPlane = ({
   secondaryColor,
   accentColor,
   pointer,
+  pointerActive,
   click,
 }: FlowingPlaneProps) => {
   const ref = useRef<IFlowingPlaneMaterial>(null);
   const meshRef = useRef<Mesh>(null);
-  const clickStrengthRef = useRef(0.0);
 
   /*
    * The noise texture is generated once, when the plane mounts.
@@ -178,43 +229,42 @@ export const FlowingPlane = ({
 
   const smoothedPointer = useRef(new Vector3());
   const localPoint = useRef(new Vector3());
+  const pointerStrength = useRef(0);
   const seenClickId = useRef(0);
+  const nextRippleSlot = useRef(0);
 
   useFrame(({ clock }, delta) => {
     if (!ref.current || !meshRef.current) return;
-    ref.current.uniforms.uTime.value = clock.getElapsedTime();
+    const now = clock.getElapsedTime();
+    ref.current.uniforms.uTime.value = now;
 
     // Follow the cursor. The damping is expressed per second, so it feels the same at any
     // refresh rate.
     localPoint.current.copy(pointer.current);
     meshRef.current.worldToLocal(localPoint.current);
     smoothedPointer.current.lerp(localPoint.current, frameRateIndependentFactor(0.18, delta));
+    // Ease the well in while the pointer is over the page and out when it leaves, rather than
+    // snapping it on and leaving it stuck at the last position.
+    const strengthTarget = pointerActive.current ? 1 : 0;
+    pointerStrength.current +=
+      (strengthTarget - pointerStrength.current) * frameRateIndependentFactor(0.12, delta);
     ref.current.uniforms.uPointer.value.copy(smoothedPointer.current);
-    ref.current.uniforms.uPointerStrength.value = 1;
+    ref.current.uniforms.uPointerStrength.value = pointerStrength.current;
 
-    // A press is an impulse, not a state: apply each one exactly once.
+    // A press starts one ripple. Slots are a ring buffer: the fifth press overwrites the oldest.
     const clickEvent = click.current;
     if (clickEvent && clickEvent.id !== seenClickId.current) {
       seenClickId.current = clickEvent.id;
       localPoint.current.copy(clickEvent.point);
       meshRef.current.worldToLocal(localPoint.current);
-      ref.current.uniforms.uClickPosition.value.copy(localPoint.current);
-      clickStrengthRef.current = 1.0;
-      ref.current.uniforms.uClickStrength.value = 1.0;
-    }
-
-    const cs = clickStrengthRef.current;
-    if (cs > 0.0005) {
-      /*
-       * The echo fades per second, not per frame: it kept 0.95 of itself in every frame, so it
-       * faded twice as fast on a 144 Hz display as on a 60 Hz one.
-       */
-      const newStrength = cs * frameRateIndependentDecay(0.95, delta);
-      clickStrengthRef.current = newStrength;
-      ref.current.uniforms.uClickStrength.value = newStrength;
-    } else if (cs !== 0) {
-      clickStrengthRef.current = 0;
-      ref.current.uniforms.uClickStrength.value = 0;
+      const slot = nextRippleSlot.current % 4;
+      nextRippleSlot.current += 1;
+      ref.current.uniforms.uRipples.value[slot].set(
+        localPoint.current.x,
+        localPoint.current.y,
+        now,
+        1
+      );
     }
   });
 
@@ -225,17 +275,14 @@ export const FlowingPlane = ({
       position={[0, -3, 0]}
     >
       {/*
-       * 128 by 128 segments.
+       * 56 by 56 segments.
        *
-       * The detail octave's wavelength is about 4.5 units and the plane is 40 units wide, so a
-       * segment has to be much shorter than a wavelength for the detail to be carried rather than
-       * smoothed away. This is the density the theme had before the noise moved into a texture.
-       *
-       * The density is affordable because the noise is looked up rather than evaluated: the
-       * per-vertex cost is two texture reads instead of two noise evaluations, and the shader
-       * lost forty lines of noise in the process.
+       * Coarse enough that each triangle reads as a facet under the derivative-based normal,
+       * fine enough to carry the detail octave (its wavelength is about 4.5 units, so there are
+       * six quads per wavelength). The previous 128 by 128 was smooth-shaded, which is exactly
+       * the look this replaces -- and it is four times the vertex work.
        */}
-      <planeGeometry args={[40, 40, 128, 128]} />
+      <planeGeometry args={[40, 40, 56, 56]} />
       <primitive
         ref={ref}
         object={material}

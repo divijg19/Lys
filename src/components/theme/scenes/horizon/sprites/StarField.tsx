@@ -3,6 +3,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useRef } from "react";
 import { AdditiveBlending, type Points, type PointsMaterial } from "three";
+import { SoftPointsMaterial } from "@/components/theme/effects/SoftPointsMaterial";
 
 interface StarFieldProps {
   count?: number;
@@ -53,7 +54,7 @@ export function StarField({ count = 200, active = true }: StarFieldProps) {
           args={[sizes, 1]}
         />
       </bufferGeometry>
-      <pointsMaterial
+      <SoftPointsMaterial
         size={0.02}
         color={0xffffff}
         transparent

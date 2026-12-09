@@ -117,7 +117,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <AppErrorBoundary>
                   <MainWrapper
                     targetId={mainId}
-                    className="container flex-1 py-8 md:py-12 outline-none"
+                    className="container mx-auto flex-1 py-8 md:py-12 outline-none"
                   >
                     {children}
                   </MainWrapper>
