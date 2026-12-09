@@ -1,13 +1,29 @@
-import { blogs, projects } from "#velite";
+import { projects } from "#velite";
+import { ROUTES } from "@/lib/routes";
 import { SITE_URL } from "@/lib/site";
 
-export const revalidate = 3600;
+// Velite data is fixed at build time and there is no request data here, so the output is static.
+export const dynamic = "force-static";
+
+const escapeXml = (value: string): string =>
+  value.replace(
+    /[&<>"']/g,
+    (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[ch] ?? ch
+  );
 
 export async function GET() {
   const site = SITE_URL;
-  const urls = [site, ...blogs.map((b) => site + b.url), ...projects.map((p) => site + p.url)];
+  const urls = [
+    ...[ROUTES.home, ROUTES.about, ROUTES.projects, ROUTES.blog, ROUTES.contact].map(
+      (route) => site + route
+    ),
+    ...projects.map((p) => site + p.url),
+  ];
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls
-    .map((u) => `<url><loc>${u}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>`)
+    .map(
+      (u) =>
+        `<url><loc>${escapeXml(u)}</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>`
+    )
     .join("\n")}\n</urlset>`;
   return new Response(xml, {
     headers: {

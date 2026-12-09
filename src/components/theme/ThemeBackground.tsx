@@ -12,7 +12,6 @@
 
 "use client";
 
-import { AnimatePresence, motion } from "framer-motion";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { type Theme, themes } from "@/lib/themes"; // The single source of truth!
@@ -66,19 +65,20 @@ function ThemeBackground() {
     >
       {/* Fallback gradient (z-order below scene) */}
       <div className={`absolute inset-0 z-[-1] transition-opacity duration-500 ${fallbackClass}`} />
-      <AnimatePresence mode="wait">
-        {isMounted && (
-          <motion.div
-            key={themeName}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: 0.5, ease: "easeInOut" } }}
-            exit={{ opacity: 0, transition: { duration: 0.4, ease: "easeInOut" } }}
-            className="absolute inset-0 z-0"
-          >
-            <SceneComponent />
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/*
+        A plain keyed div with a CSS fade, not AnimatePresence + a motion component.
+        The scene layer is always mounted, and an `m` wrapper whose features load
+        asynchronously never ran its initial opacity animation -- it stayed at 0.001 and
+        hid every scene. The CSS fade also honours prefers-reduced-motion on its own.
+      */}
+      {isMounted && (
+        <div
+          key={themeName}
+          className="absolute inset-0 z-0 animate-fade-in"
+        >
+          <SceneComponent />
+        </div>
+      )}
 
       {/* Readability scrim (Horizon only): stabilizes contrast over bright scene highlights */}
       {isMounted && needsReadabilityScrim && (

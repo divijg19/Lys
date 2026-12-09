@@ -29,12 +29,6 @@ const HorizonTheaterCanvas = dynamic(
   }
 );
 
-const readIsCalm = (): boolean => {
-  if (typeof document === "undefined") return false;
-  const root = document.documentElement;
-  return root.hasAttribute("data-low-data") || root.hasAttribute("data-reduce-motion");
-};
-
 const HORIZON_GRAIN_DATA_URI =
   "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.9'%20numOctaves='3'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='180'%20height='180'%20filter='url(%23n)'%20opacity='.38'/%3E%3C/svg%3E";
 
@@ -71,12 +65,16 @@ const HorizonScene = ({ phaseOverride, disableAnimation }: HorizonSceneProps) =>
   const { phase } = useDayPhase();
   const effectivePhase = phaseOverride ?? phase;
   const reduceMotion = usePrefersReducedMotion();
-  const noAnim = disableAnimation || reduceMotion;
-  const [isCalmFromRoot, setIsCalmFromRoot] = useState(false);
+  const [isLowData, setIsLowData] = useState(false);
+  const [isReduceFromRoot, setIsReduceFromRoot] = useState(false);
   const [webglOk, setWebglOk] = useState(false);
 
   useEffect(() => {
-    const update = () => setIsCalmFromRoot(readIsCalm());
+    const update = () => {
+      const root = document.documentElement;
+      setIsLowData(root.hasAttribute("data-low-data"));
+      setIsReduceFromRoot(root.hasAttribute("data-reduce-motion"));
+    };
     update();
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, {
@@ -86,15 +84,22 @@ const HorizonScene = ({ phaseOverride, disableAnimation }: HorizonSceneProps) =>
     return () => observer.disconnect();
   }, []);
 
-  const isCalm = noAnim || isCalmFromRoot;
+  /*
+   * Motion and scene visibility are different decisions.
+   *
+   * Reduced motion means "do not animate", not "do not render": the 3D theater stays, frozen by
+   * its demand frameloop. Low data is the one that swaps in the lightweight CSS layers, because
+   * the scene is the expensive part.
+   */
+  const isCalm = disableAnimation || reduceMotion || isReduceFromRoot || isLowData;
 
   useEffect(() => {
-    if (isCalm) {
+    if (isLowData) {
       setWebglOk(false);
       return;
     }
     setWebglOk(canUseWebGL());
-  }, [isCalm]);
+  }, [isLowData]);
 
   // Map day phase -> requested narrative variants
   // late-night  -> night city moonbeam

@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -61,7 +61,7 @@ export function HeroAnimated({
   );
 
   return (
-    <motion.section
+    <m.section
       key="hero-animated"
       data-section="hero"
       initial="hidden"
@@ -72,7 +72,7 @@ export function HeroAnimated({
       aria-label="Hero section"
     >
       {Inner}
-    </motion.section>
+    </m.section>
   );
 }
 
@@ -99,7 +99,7 @@ const HeroContentAnimated = memo(
     const ariaLabel = taglineLabel || bio.tagline || "Tagline";
     return (
       <div className="flex flex-col items-center lg:items-start">
-        <motion.div
+        <m.div
           variants={reduceMotion ? undefined : fadeUp}
           className="flex flex-col items-center lg:items-start"
         >
@@ -131,9 +131,9 @@ const HeroContentAnimated = memo(
               {bio.name?.trim() ? bio.name : "Portfolio"}
             </h1>
           </div>
-        </motion.div>
+        </m.div>
 
-        <motion.div
+        <m.div
           variants={reduceMotion ? undefined : fadeUp}
           className="mt-1 flex h-10 flex-row items-center"
         >
@@ -150,9 +150,9 @@ const HeroContentAnimated = memo(
               />
             ) : null}
           </h2>
-        </motion.div>
+        </m.div>
 
-        <motion.ul
+        <m.ul
           variants={reduceMotion ? undefined : fadeUp}
           className="mt-3 flex list-none flex-wrap justify-center gap-2 p-0 lg:justify-start"
           aria-label="Core focus areas"
@@ -165,16 +165,16 @@ const HeroContentAnimated = memo(
               {label}
             </li>
           ))}
-        </motion.ul>
+        </m.ul>
 
-        <motion.p
+        <m.p
           variants={reduceMotion ? undefined : fadeUp}
           className="mt-4 max-w-xl text-lg text-muted-foreground leading-snug md:text-xl lg:text-left"
         >
           {bio.summary}
-        </motion.p>
+        </m.p>
 
-        <motion.div
+        <m.div
           variants={reduceMotion ? undefined : fadeUp}
           className="mt-8 flex flex-wrap justify-center gap-4 lg:justify-start"
         >
@@ -195,9 +195,9 @@ const HeroContentAnimated = memo(
           >
             <Link href={ROUTES.contact}>Contact Me</Link>
           </Button>
-        </motion.div>
+        </m.div>
 
-        <motion.div
+        <m.div
           variants={reduceMotion ? undefined : fadeUp}
           className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start"
         >
@@ -207,7 +207,7 @@ const HeroContentAnimated = memo(
               {...social}
             />
           ))}
-        </motion.div>
+        </m.div>
       </div>
     );
   }
@@ -216,7 +216,7 @@ HeroContentAnimated.displayName = "HeroContentAnimated";
 
 const HeroImageAnimated = memo(({ reduceMotion }: { reduceMotion: boolean }) => {
   return (
-    <motion.div
+    <m.div
       variants={reduceMotion ? undefined : fadeUp}
       className="group -mt-4 relative h-64 w-64 shrink-0 lg:mt-6 lg:h-80 lg:w-80"
     >
@@ -232,7 +232,7 @@ const HeroImageAnimated = memo(({ reduceMotion }: { reduceMotion: boolean }) => 
         )}
         priority
       />
-    </motion.div>
+    </m.div>
   );
 });
 HeroImageAnimated.displayName = "HeroImageAnimated";

@@ -6,7 +6,6 @@
 
 "use client";
 
-import { PointMaterial, Points } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import {
@@ -164,18 +163,21 @@ const Wisp = ({ id, position, creationTime, onComplete, color }: WispProps) => {
   return (
     // The entire Points cloud is moved to the click position.
     <group position={position}>
-      <Points
-        ref={ref}
-        positions={initialPositions}
-      >
-        <PointMaterial
+      <points ref={ref}>
+        <bufferGeometry>
+          <bufferAttribute
+            attach="attributes-position"
+            args={[initialPositions, 3]}
+          />
+        </bufferGeometry>
+        <pointsMaterial
           transparent
           color={color}
           size={PARTICLE_BASE_SIZE}
           depthWrite={false}
           blending={AdditiveBlending}
         />
-      </Points>
+      </points>
     </group>
   );
 };

@@ -18,44 +18,26 @@
 
 /* transform-driven */
 .animate-slot-in,
-.animate-star-scroll,
-.animate-deep-star-scroll,
 .animate-float-subtle,
 .animate-lens-flare-pulse,
 .animate-heat-shimmer-subtle,
-.animate-float,
-.animate-horizon-moonbeam-sway,
-.animate-horizon-car-idle,
-.animate-horizon-cafe-breeze {
+.animate-float {
   will-change: transform;
 }
 
 /* background-position driven */
-.animate-gradient-pan,
 .animate-dreamscape-flow,
 .animate-data-rain,
 .animate-sky-pan,
 .animate-pan-diagonal,
-.animate-aurora-sway,
 .animate-horizon-sunrise-shimmer,
 .animate-horizon-sunset-drift,
 .animate-horizon-night-twinkle,
-.animate-horizon-day-caustics,
-.animate-horizon-shore-glimmer,
-.animate-horizon-mountain-haze,
-.animate-horizon-dust-drift,
-.animate-horizon-fog-drift,
-.animate-horizon-water-glint,
-.animate-horizon-birds-drift,
-.animate-horizon-awning-drift {
+.animate-horizon-day-caustics {
   will-change: background-position;
 }
 
 /* filter/opacity driven */
-.animate-defocus-fade {
-  will-change: opacity, filter;
-}
-
 /* opacity driven */
 .animate-horizon-city-flicker {
   will-change: opacity;
@@ -76,64 +58,11 @@
   animation: slot-in 0.5s ease-out forwards;
 }
 
-@keyframes defocus-fade {
-  from {
-    opacity: 0;
-    filter: blur(5px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-  }
-}
-.animate-defocus-fade {
-  animation: defocus-fade 0.8s ease-in-out forwards;
-}
-
 /* === Theme 1: Light (Illuminated Canvas) === */
 /* A slow, multi-directional pan used for subtle background light shifts. */
-@keyframes gradient-pan {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-.animate-gradient-pan {
-  animation: gradient-pan 25s ease infinite;
-}
-
 /* === Theme 2: Dark (Cosmic Noir) === */
 /* Slow scroll for distant, primary starfield */
-@keyframes star-scroll {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-2000px, 500px, 0);
-  }
-}
-.animate-star-scroll {
-  animation: star-scroll 300s linear infinite;
-}
-
 /* Faster scroll for closer, parallax star layers */
-@keyframes deep-star-scroll {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-3000px, 750px, 0);
-  }
-}
-.animate-deep-star-scroll {
-  animation: deep-star-scroll 250s linear infinite;
-}
-
 /* === Theme 3: Cyberpunk (Midnight Alley, Neon Rain) === */
 /* Simulates the endless scroll of a data rain terminal background */
 @keyframes data-rain {
@@ -210,205 +139,7 @@
 }
 
 /* Aurora veil motion (slow background drift) */
-@keyframes aurora-sway {
-  0% {
-    background-position: 0% 0%;
-  }
-  50% {
-    background-position: 100% 40%;
-  }
-  100% {
-    background-position: 0% 0%;
-  }
-}
-
-.animate-aurora-sway {
-  animation: aurora-sway 90s ease-in-out infinite;
-}
-
 /* Horizon narrative setting loops (tiny, story-driven accents) */
-@keyframes horizon-moonbeam-sway {
-  0% {
-    transform: translateX(-0.6%) skewX(-1.5deg);
-    opacity: 0.52;
-  }
-  50% {
-    transform: translateX(0.6%) skewX(0deg);
-    opacity: 0.62;
-  }
-  100% {
-    transform: translateX(-0.6%) skewX(-1.5deg);
-    opacity: 0.52;
-  }
-}
-.animate-horizon-moonbeam-sway {
-  animation: horizon-moonbeam-sway 18s ease-in-out infinite;
-}
-
-@keyframes horizon-shore-glimmer {
-  from {
-    background-position:
-      0 0,
-      0 0;
-  }
-  to {
-    background-position:
-      0 0,
-      -320px 0;
-  }
-}
-.animate-horizon-shore-glimmer {
-  animation: horizon-shore-glimmer 32s linear infinite;
-}
-
-@keyframes horizon-mountain-haze {
-  0% {
-    background-position:
-      0% 0%,
-      0% 0%,
-      0% 0%;
-  }
-  50% {
-    background-position:
-      100% 10%,
-      60% 10%,
-      0% 0%;
-  }
-  100% {
-    background-position:
-      0% 0%,
-      0% 0%,
-      0% 0%;
-  }
-}
-.animate-horizon-mountain-haze {
-  animation: horizon-mountain-haze 48s ease-in-out infinite;
-}
-
-@keyframes horizon-car-idle {
-  0% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-1.5px);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-.animate-horizon-car-idle {
-  animation: horizon-car-idle 9s ease-in-out infinite;
-}
-
-@keyframes horizon-cafe-breeze {
-  0% {
-    transform: rotate(-0.2deg) translateY(0);
-  }
-  50% {
-    transform: rotate(0.25deg) translateY(-1px);
-  }
-  100% {
-    transform: rotate(-0.2deg) translateY(0);
-  }
-}
-.animate-horizon-cafe-breeze {
-  animation: horizon-cafe-breeze 12s ease-in-out infinite;
-}
-
-@keyframes horizon-dust-drift {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: -240px 120px;
-  }
-}
-.animate-horizon-dust-drift {
-  animation: horizon-dust-drift 70s linear infinite;
-}
-
-@keyframes horizon-fog-drift {
-  0% {
-    background-position:
-      0% 0%,
-      0% 0%,
-      0% 0%;
-  }
-  50% {
-    background-position:
-      100% 0%,
-      70% 0%,
-      0% 0%;
-  }
-  100% {
-    background-position:
-      0% 0%,
-      0% 0%,
-      0% 0%;
-  }
-}
-.animate-horizon-fog-drift {
-  animation: horizon-fog-drift 90s ease-in-out infinite;
-}
-
-@keyframes horizon-water-glint {
-  from {
-    background-position:
-      0 0,
-      0% 0%;
-  }
-  to {
-    background-position:
-      -520px 0,
-      0% 0%;
-  }
-}
-.animate-horizon-water-glint {
-  animation: horizon-water-glint 44s linear infinite;
-}
-
-@keyframes horizon-birds-drift {
-  0% {
-    background-position:
-      0% 0%,
-      0% 0%,
-      0 0,
-      0 0,
-      0 0;
-  }
-  50% {
-    background-position:
-      0% 0%,
-      0% 0%,
-      -520px 240px,
-      -680px 320px,
-      -740px 280px;
-  }
-  100% {
-    background-position:
-      0% 0%,
-      0% 0%,
-      0 0,
-      0 0,
-      0 0;
-  }
-}
-.animate-horizon-birds-drift {
-  animation: horizon-birds-drift 80s ease-in-out infinite;
-}
-
-@keyframes horizon-awning-drift {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: -380px 0;
-  }
-}
-.animate-horizon-awning-drift {
-  animation: horizon-awning-drift 60s linear infinite;
-}
-
 @keyframes horizon-city-flicker {
   0%,
   100% {
@@ -578,9 +309,7 @@ html[data-theme="simple"] {
 
 /* Disable utility/Radix open-close animations in Simple. */
 html[data-theme="simple"] .animate-in,
-html[data-theme="simple"] .animate-out,
-html[data-theme="simple"] .animate-accordion-down,
-html[data-theme="simple"] .animate-accordion-up {
+html[data-theme="simple"] .animate-out {
   animation: none;
 }
 
@@ -688,31 +417,16 @@ html[data-theme="simple"] .transition-transform {
  * different reason -- it also has to restore `opacity: 1`, which is explained there.
  */
 @media (prefers-reduced-motion: reduce) {
-  .animate-gradient-pan,
   .animate-slot-in,
-  .animate-star-scroll,
-  .animate-deep-star-scroll,
-  .animate-defocus-fade,
   .animate-dreamscape-flow,
   .animate-float-subtle,
   .animate-sky-pan,
   .animate-pan-diagonal,
-  .animate-aurora-sway,
   .animate-horizon-sunrise-shimmer,
   .animate-horizon-sunset-drift,
   .animate-horizon-night-twinkle,
   .animate-horizon-day-caustics,
-  .animate-horizon-moonbeam-sway,
-  .animate-horizon-shore-glimmer,
-  .animate-horizon-mountain-haze,
-  .animate-horizon-dust-drift,
-  .animate-horizon-fog-drift,
-  .animate-horizon-water-glint,
-  .animate-horizon-birds-drift,
-  .animate-horizon-awning-drift,
   .animate-horizon-city-flicker,
-  .animate-horizon-car-idle,
-  .animate-horizon-cafe-breeze,
   .animate-lens-flare-pulse,
   .animate-heat-shimmer-subtle,
   .animate-float {

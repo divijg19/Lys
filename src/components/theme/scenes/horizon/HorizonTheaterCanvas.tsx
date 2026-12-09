@@ -1,7 +1,7 @@
 "use client";
 
-import { Canvas } from "@react-three/fiber";
 import { Suspense, useEffect, useState } from "react";
+import { SceneCanvas } from "@/components/theme/SceneCanvas";
 import type { SkyVariant } from "./layers/SkyGradientPlane";
 import { DayScene } from "./phases/DayScene";
 import { NightCityScene } from "./phases/NightCityScene";
@@ -23,18 +23,19 @@ export function HorizonTheaterCanvas({ variant, isCalm = false }: HorizonTheater
 
   if (!mounted) return null;
 
-  const pixelSize = isCalm ? 4.0 : 3.0;
-  const dpr = isCalm
-    ? 0.5
-    : typeof window !== "undefined"
-      ? Math.min(window.devicePixelRatio * 0.7, 0.85)
-      : 0.75;
+  // Quality is not tied to motion: a reduced-motion visitor gets the same still frame as
+  // everyone else. Low-data never reaches this canvas -- the scene falls back to CSS first.
+  const pixelSize = 3.0;
+  const dpr = typeof window !== "undefined" ? Math.min(window.devicePixelRatio * 0.7, 0.85) : 0.75;
 
   return (
-    <Canvas
+    <SceneCanvas
+      fallback={null}
       dpr={dpr}
       camera={{ position: [0, 0, 5], fov: 50 }}
-      frameloop={isCalm ? "never" : "demand"}
+      // Demand always renders at least the first frame; `active={!isCalm}` below stops the
+      // animation, which is what makes a reduced-motion scene a still image.
+      frameloop="demand"
       gl={{
         alpha: true,
         antialias: false,
@@ -79,6 +80,6 @@ export function HorizonTheaterCanvas({ variant, isCalm = false }: HorizonTheater
           variant={variant}
         />
       </Suspense>
-    </Canvas>
+    </SceneCanvas>
   );
 }

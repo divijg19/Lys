@@ -14,7 +14,7 @@
  */
 
 /** The frame rate the tuning constants are expressed against. */
-export const REFERENCE_FPS = 60;
+const REFERENCE_FPS = 60;
 
 /**
  * The factor to use for a lerp this frame, given the frame's duration in seconds.

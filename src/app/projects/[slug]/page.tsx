@@ -1,3 +1,5 @@
+import { existsSync, readFileSync, statSync } from "node:fs";
+import path from "node:path";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -9,6 +11,7 @@ import { MdxContent } from "@/components/layout/MdxContent";
 import { ProjectJsonLd } from "@/components/seo/ProjectJsonLd";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { getProject } from "@/lib/projects";
 import { ROUTES } from "@/lib/routes";
 import { absoluteUrl } from "@/lib/site";
 
@@ -16,16 +19,25 @@ interface ProjectPageProps {
   params: { slug: string };
 }
 
+/*
+ * Only the slugs in `generateStaticParams` exist. Without this, an unknown slug would render on
+ * demand -- and the MDX body is read from disk at build time, so it would have nothing to read.
+ */
+export const dynamicParams = false;
+
 export async function generateMetadata({ params }: ProjectPageProps): Promise<Metadata> {
   const resolvedParams = await params;
-  const slugParam =
-    typeof resolvedParams?.slug === "string" ? resolvedParams.slug.toLowerCase() : "";
-  const project = projects.find((p) =>
-    typeof p?.slug === "string" ? p.slug.toLowerCase() === slugParam : false
+  const project = getProject(
+    typeof resolvedParams?.slug === "string" ? resolvedParams.slug : undefined
   );
   if (!project) return {};
 
-  const ogImage = project.cover ? absoluteUrl(project.cover) : absoluteUrl("/og-image.png");
+  // Covers are optional and some are 0-byte placeholders; only advertise a file that exists and
+  // has content, otherwise fall back to the static card.
+  const coverFile = project.cover ? path.join(process.cwd(), "public", project.cover) : null;
+  const coverIsReal = coverFile ? existsSync(coverFile) && statSync(coverFile).size > 0 : false;
+  const ogImage =
+    coverIsReal && project.cover ? absoluteUrl(project.cover) : absoluteUrl("/og-image.png");
 
   return {
     title: project.title,
@@ -46,27 +58,25 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
   };
 }
 
-export async function generateStaticParams() {
-  try {
-    // Emit lowercase params so route URLs are normalized to lower-case.
-    return projects.map((project) => ({ slug: project.slug.toLowerCase() }));
-  } catch (error) {
-    if (process.env.NODE_ENV !== "production") {
-      console.error("Error generating static params for projects:", error);
-    }
-    return [];
-  }
+export function generateStaticParams() {
+  // Lowercase params are canonical: the Velite `url` is lowercase too, and dynamicParams is off.
+  return projects.map((project) => ({ slug: project.slug.toLowerCase() }));
 }
 
 export default async function ProjectPage({ params }: ProjectPageProps) {
   const resolvedParams = await params;
-  const slugParam =
-    typeof resolvedParams?.slug === "string" ? resolvedParams.slug.toLowerCase() : "";
-  const project = projects.find((p) => {
-    const s = typeof p?.slug === "string" ? p.slug.toLowerCase() : "";
-    return s === slugParam;
-  });
+  const project = getProject(
+    typeof resolvedParams?.slug === "string" ? resolvedParams.slug : undefined
+  );
   if (!project) notFound();
+
+  // The body is not in the Velite collection (see velite.config.ts): it is read from the content
+  // file during the static build. `dynamicParams = false` guarantees this never runs at request
+  // time in a deployment that does not carry the source files. Velite's `path` has no extension.
+  const source = readFileSync(
+    path.join(process.cwd(), "src", "content", `${project.path}.mdx`),
+    "utf8"
+  );
 
   return (
     /*
@@ -98,6 +108,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                 src={project.cover}
                 alt={`${project.title} cover image`}
                 fill
+                sizes="(max-width: 768px) 100vw, 75vw"
                 className="object-cover"
                 priority
               />
@@ -146,7 +157,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           </div>
         </header>
         <div className="prose prose-lg dark:prose-invert w-full max-w-none">
-          <MdxContent code={project.content} />
+          <MdxContent code={source} />
         </div>
       </article>
     </div>

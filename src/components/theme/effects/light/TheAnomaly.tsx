@@ -7,10 +7,10 @@
 
 "use client";
 
-import { shaderMaterial } from "@react-three/drei";
 import { extend, useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { BackSide, Color, type Mesh, type ShaderMaterial } from "three";
+import { shaderMaterial } from "@/lib/shaderMaterial";
 
 // --- 1. The Supernova Material (Shader) ---
 // This shader creates the beautiful, reverse-colored nebula explosion.

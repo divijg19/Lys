@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "framer-motion";
+import { m, useScroll, useTransform } from "framer-motion";
 import { Briefcase, GraduationCap } from "lucide-react";
 import { useRef } from "react";
 import { resume } from "#velite";
@@ -26,7 +26,7 @@ export function ExperienceAnimated() {
       className="mx-auto w-full max-w-5xl px-4 py-16"
       data-section="experience"
     >
-      <motion.div
+      <m.div
         key="experience-heading-animated"
         {...inViewMotion(reduceMotion, fadeUp, 0.3)}
         className="mb-16 text-center"
@@ -36,14 +36,14 @@ export function ExperienceAnimated() {
         <p className="mt-3 text-lg text-muted-foreground">
           A timeline of recent professional and academic experiences.
         </p>
-      </motion.div>
+      </m.div>
 
       <div className="relative flex flex-col items-center">
         <div
           aria-hidden="true"
           className="absolute top-0 left-1/2 h-full w-px -translate-x-1/2 bg-border/40"
         />
-        <motion.div
+        <m.div
           style={{ height: lineHeight }}
           className="absolute top-0 left-1/2 w-px -translate-x-1/2 origin-top bg-primary"
           aria-hidden="true"
@@ -68,7 +68,7 @@ function TimelineItem({ item, index }: { item: (typeof resume.history)[number]; 
   const reduceMotion = usePrefersReducedMotion();
 
   return (
-    <motion.div
+    <m.div
       {...inViewMotion(reduceMotion, fadeUp, 0.5)}
       className="relative grid w-full grid-cols-1 items-start md:grid-cols-2 md:gap-x-16"
     >
@@ -76,7 +76,7 @@ function TimelineItem({ item, index }: { item: (typeof resume.history)[number]; 
 
       <div
         className={cn(
-          "w-full rounded-xl border bg-card p-8 shadow-sm",
+          "w-full rounded-xl border bg-card p-8 shadow-card",
           isLeft ? "md:col-start-1 md:text-right" : "md:col-start-2 md:text-left"
         )}
       >
@@ -107,6 +107,6 @@ function TimelineItem({ item, index }: { item: (typeof resume.history)[number]; 
           </div>
         )}
       </div>
-    </motion.div>
+    </m.div>
   );
 }

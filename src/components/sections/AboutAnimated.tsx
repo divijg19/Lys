@@ -1,6 +1,6 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { m } from "framer-motion";
 import { AboutContent } from "./AboutContent";
 
 type AboutAnimatedProps = {
@@ -9,7 +9,7 @@ type AboutAnimatedProps = {
 };
 export function AboutAnimated({ headingGradient, headingAs = "h1" }: AboutAnimatedProps) {
   return (
-    <motion.section
+    <m.section
       data-section="about"
       className="mx-auto w-full max-w-7xl px-4 py-16"
       initial={{ opacity: 0, y: 20 }}
@@ -22,6 +22,6 @@ export function AboutAnimated({ headingGradient, headingAs = "h1" }: AboutAnimat
         headingGradient={headingGradient}
         headingAs={headingAs}
       />
-    </motion.section>
+    </m.section>
   );
 }

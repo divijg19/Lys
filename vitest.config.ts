@@ -13,7 +13,7 @@ export default defineConfig({
       {
         test: {
           name: "unit",
-          environment: "jsdom",
+          environment: "happy-dom",
           globals: true,
           setupFiles: ["./vitest.setup.ts"],
         },

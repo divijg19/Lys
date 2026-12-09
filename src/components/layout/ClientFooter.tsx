@@ -13,7 +13,18 @@ import { cn } from "@/lib/utils";
 export function ClientFooter() {
   // Your deliberate scroll logic is preserved.
   const { scrolledUp } = useScroll();
-  const year = new Date().getFullYear();
+  /*
+   * The year is read after mount, not during render.
+   *
+   * This component is prerendered at build time, so `new Date().getFullYear()` in render baked the
+   * build year into the HTML. A visitor in the following year hydrated against text that said the
+   * old year -- a hydration mismatch that React reports and then re-renders around. An effect
+   * reads the visitor's year instead, and the server HTML simply omits it.
+   */
+  const [year, setYear] = useState<number | null>(null);
+  useEffect(() => {
+    setYear(new Date().getFullYear());
+  }, []);
   const reduceMotion = usePrefersReducedMotion();
 
   const footerRef = useRef<HTMLElement>(null);
@@ -27,12 +38,12 @@ export function ClientFooter() {
   const [disclosed, setDisclosed] = useState(false);
 
   useLayoutEffect(() => {
-    const measure = () => {
-      const footer = footerRef.current;
-      const collapsed = collapsedContentRef.current;
-      const expanded = expandedContentRef.current;
-      if (!footer || !collapsed || !expanded) return;
+    const footer = footerRef.current;
+    const collapsed = collapsedContentRef.current;
+    const expanded = expandedContentRef.current;
+    if (!footer || !collapsed || !expanded) return;
 
+    const measure = () => {
       const footerStyles = window.getComputedStyle(footer);
       const paddingX =
         parseFloat(footerStyles.paddingLeft || "0") + parseFloat(footerStyles.paddingRight || "0");
@@ -46,15 +57,36 @@ export function ClientFooter() {
       const expandedW = Math.ceil(expanded.getBoundingClientRect().width);
 
       const nextCollapsed = Math.min(collapsedW + paddingX, viewportCap);
-      const nextExpanded = Math.min(expandedW + paddingX, viewportCap);
+      // Never shrink when the footer opens: below `sm` the expanded content is narrower than the
+      // collapsed line, so the pill used to animate *inwards* on hover.
+      const nextExpanded = Math.max(nextCollapsed, Math.min(expandedW + paddingX, viewportCap));
 
       setCollapsedWidth(nextCollapsed);
       setExpandedWidth(nextExpanded);
     };
 
     measure();
+
+    /*
+     * One measurement is not enough.
+     *
+     * The first layout pass happens before the web fonts load and before the footer's year is
+     * filled in (it is read after mount), so the natural content width changes afterwards. The
+     * footer kept the stale width: the collapsed pill was sized from the fallback font, and the
+     * real text then overran it -- a few pixels of padding on one side instead of the intended
+     * 24. A ResizeObserver re-measures whenever the content actually changes size, whatever the
+     * cause. `resize` still covers the viewport cap, which the observer cannot see.
+     */
+    const ResizeObserverCtor = typeof window !== "undefined" ? window.ResizeObserver : undefined;
+    const observer = ResizeObserverCtor ? new ResizeObserverCtor(measure) : null;
+    observer?.observe(collapsed);
+    observer?.observe(expanded);
     window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
   }, []);
 
   /**
@@ -78,6 +110,21 @@ export function ClientFooter() {
 
     footer.addEventListener("focusout", onFocusOut);
     return () => footer.removeEventListener("focusout", onFocusOut);
+  }, [disclosed]);
+
+  /*
+   * Move focus into the content that just opened.
+   *
+   * The entry button becomes `aria-hidden` once disclosed, and it was still the focused element
+   * -- hiding the focused node is invalid and leaves screen readers with no focused context.
+   * The first revealed control is where the user was heading anyway.
+   */
+  useEffect(() => {
+    if (!disclosed) return;
+    const first = expandedContentRef.current?.querySelector<HTMLElement>(
+      'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+    );
+    first?.focus();
   }, [disclosed]);
 
   const scrollToTop = () => {
@@ -125,7 +172,11 @@ export function ClientFooter() {
       >
         <div
           className={cn(
-            "absolute inset-0 flex items-center justify-center",
+            // In flow, not absolutely positioned: the footer's intrinsic width then already
+            // matches its content before the measuring effect has run, so the prerendered HTML
+            // paints a correctly sized pill instead of a padding-only sliver that snaps wider
+            // on hydration.
+            "flex items-center justify-center",
             "transition-opacity duration-200",
             disclosed ? "pointer-events-none opacity-0" : "opacity-100",
             "group-hover:opacity-0"
@@ -163,7 +214,8 @@ export function ClientFooter() {
             )}
           >
             <p className="font-medium text-sm">
-              © {year} {bio.name}
+              © {year ? `${year} ` : ""}
+              {bio.name}
             </p>
             <div className="h-4 w-px bg-border" />
             <div className="flex items-center gap-x-2">

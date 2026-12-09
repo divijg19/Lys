@@ -1,6 +1,6 @@
 import { chromium } from "playwright";
 
-const baseUrl = process.env.BASE_URL || "http://localhost:3000";
+const baseUrl: string = process.env.BASE_URL || "http://localhost:3000";
 
 const browser = await chromium.launch({ headless: true });
 const context = await browser.newContext();

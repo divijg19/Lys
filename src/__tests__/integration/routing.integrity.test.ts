@@ -3,7 +3,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { blogs, projects } from "#velite";
+import { projects } from "#velite";
 import { ROUTES } from "@/lib/routes";
 
 const ROOT = process.cwd();
@@ -23,21 +23,12 @@ describe("routing integrity (prevent 404s)", () => {
     expect(ROUTES.blog).toBe("/blog");
   });
 
-  it("blog urls match /blog/<slug> and are flat", () => {
-    for (const b of blogs) {
-      expect(b.slug).toBeTruthy();
-      expect(b.url).toBeTruthy();
-      expect(b.slug.includes("/")).toBe(false);
-      expect(b.url).toBe(`/blog/${b.slug}`);
-    }
-  });
-
   it("project urls match /projects/<slug> and are flat", () => {
     for (const p of projects) {
       expect(p.slug).toBeTruthy();
       expect(p.url).toBeTruthy();
       expect(p.slug.includes("/")).toBe(false);
-      expect(p.url).toBe(`/projects/${p.slug}`);
+      expect(p.url).toBe(`/projects/${p.slug.toLowerCase()}`);
     }
   });
 

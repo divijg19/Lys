@@ -701,6 +701,7 @@ function CinematicQuad({ variantId, active }: HorizonCinematicCanvasProps) {
 export default function HorizonCinematicCanvas({ variantId, active }: HorizonCinematicCanvasProps) {
   return (
     <Canvas
+      fallback={null}
       frameloop="demand"
       dpr={[0.6, 0.85]}
       gl={{

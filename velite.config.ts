@@ -1,3 +1,5 @@
+import { existsSync, statSync } from "node:fs";
+import path from "node:path";
 import readingTime from "reading-time";
 import { defineCollection, defineConfig, s } from "velite";
 
@@ -59,23 +61,33 @@ const projects = defineCollection({
       repository: s.string().url().optional(),
       liveUrl: s.string().url().optional(),
     })
-    .transform((data) => ({
-      ...data,
-      slug: data.path.replace(/^(projects|blogs)\//, "").replace(/\.mdx$/, ""),
-      url: `/${data.path.replace(/\.mdx$/, "")}`,
-      readingTime: readingTime(data.content).text,
-    })),
-});
-
-const blogs = defineCollection({
-  name: "Blog",
-  pattern: "blogs/**/*.mdx",
-  schema: basePostSchema.transform((data) => ({
-    ...data,
-    slug: data.path.replace(/^(projects|blogs)\//, "").replace(/\.mdx$/, ""),
-    url: `/blog/${data.path.replace(/^(projects|blogs)\//, "").replace(/\.mdx$/, "")}`,
-    readingTime: readingTime(data.content).text,
-  })),
+    .transform((data) => {
+      /*
+       * The MDX body is deliberately not part of the collection.
+       *
+       * Client components (the project list, the home preview, the expertise modal) import this
+       * collection too, and bundlers cannot drop object properties: shipping `content` here put
+       * every project's MDX source in the browser, several times over, though only the server
+       * detail page renders it. It is read from disk there instead. `readingTime` is computed
+       * while the body is still in hand.
+       */
+      const { content, ...rest } = data;
+      const slug = data.path.replace(/^projects\//, "");
+      // A missing or 0-byte cover is worse than none: next/image requests it, gets a 400 and
+      // falls back anyway. Treat it as absent so the placeholder renders directly; a real file
+      // appearing later brings the cover back on the next build.
+      const coverFile = data.cover ? path.join(process.cwd(), "public", data.cover) : null;
+      const coverIsReal = coverFile ? existsSync(coverFile) && statSync(coverFile).size > 0 : false;
+      return {
+        ...rest,
+        cover: coverIsReal ? data.cover : undefined,
+        slug,
+        // Lowercase is canonical: generateStaticParams emits slug.toLowerCase(), and with
+        // dynamicParams = false any other casing is a 404. Sitemap/RSS/metadata all use this url.
+        url: `/projects/${slug.toLowerCase()}`,
+        readingTime: readingTime(content).text,
+      };
+    }),
 });
 
 // --- Singleton Collections ---
@@ -142,7 +154,6 @@ export default defineConfig({
   root: "src/content",
   collections: {
     projects,
-    blogs,
     bio,
     resume,
     expertise,

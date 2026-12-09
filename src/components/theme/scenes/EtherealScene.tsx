@@ -8,21 +8,16 @@
 // Installs the Three.js console filter at module scope, before the scene mounts.
 import "./installThreeConsole";
 
-import { Canvas, useThree } from "@react-three/fiber";
+import { useThree } from "@react-three/fiber";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Color, type PerspectiveCamera, type Vector3 } from "three";
-import { ndcFromClient, pointOnCameraSurface, pointOnFloor } from "@/lib/interactionSurface";
+import { Color, type Vector3 } from "three";
+import { SceneCanvas } from "@/components/theme/SceneCanvas";
+import { usePointerSurface } from "@/hooks/usePointerSurface";
 import { cssVarToThreeColor } from "@/lib/threeColor";
 import { cn } from "@/lib/utils";
 import { type RippleData, Ripples } from "../effects/ethereal/Ripples";
 import { type WispData, Wisps } from "../effects/ethereal/Wisps";
 import { FlowingPlane } from "../effects/FlowingPlane";
-
-const readIsCalm = (): boolean => {
-  if (typeof document === "undefined") return false;
-  const root = document.documentElement;
-  return root.hasAttribute("data-low-data") || root.hasAttribute("data-reduce-motion");
-};
 
 /*
  * The colours the scene uses.
@@ -41,10 +36,14 @@ type ThemeColors = {
   accentForeground: Color;
 };
 
-const SceneContent = ({ isCalm }: { isCalm: boolean }) => {
+/* Bounds, not a queue: the oldest effect is dropped when a new one arrives. */
+const MAX_RIPPLES = 4;
+const MAX_WISPS = 2;
+
+const SceneContent = ({ motionEnabled }: { motionEnabled: boolean }) => {
   const [ripples, setRipples] = useState<RippleData[]>([]);
   const [wisps, setWisps] = useState<WispData[]>([]);
-  const [lastPlaneClick, setLastPlaneClick] = useState<Vector3 | null>(null);
+  const clickRef = useRef<{ point: Vector3; id: number } | null>(null);
   const [isMounted, setMounted] = useState(false);
   const [themeColors, setThemeColors] = useState<ThemeColors>({
     primary: new Color(),
@@ -70,8 +69,6 @@ const SceneContent = ({ isCalm }: { isCalm: boolean }) => {
    * so reading it does not advance the clock the way `getElapsedTime()` does.
    */
   const clock = useThree((state) => state.clock);
-  const camera = useThree((state) => state.camera);
-  const gl = useThree((state) => state.gl);
 
   /*
    * A monotonic counter, so two effects spawned in the same millisecond cannot collide on a
@@ -101,11 +98,11 @@ const SceneContent = ({ isCalm }: { isCalm: boolean }) => {
   }, []);
 
   useEffect(() => {
-    if (!isCalm) return;
+    if (motionEnabled) return;
     setRipples([]);
     setWisps([]);
-    setLastPlaneClick(null);
-  }, [isCalm]);
+    clickRef.current = null;
+  }, [motionEnabled]);
 
   const handleRemoveRipple = useCallback(
     (id: number) => setRipples((prev) => prev.filter((r) => r.id !== id)),
@@ -135,78 +132,35 @@ const SceneContent = ({ isCalm }: { isCalm: boolean }) => {
    * window it would take the menu away from the whole page.
    */
   /*
-   * The pointer is placed on a surface that faces the camera, so the effect appears under the
-   * cursor.
+   * One pointer source for the whole scene.
    *
-   * It used to be intersected with the scene's floor plane instead, which put the effect tens of
-   * units away at a grazing angle: a ripple there was drawn as a thin, pale ellipse about a
-   * hundred pixels wide and twenty tall, in the lower part of the screen, never where the click
-   * was. The effect happened; nobody could see it.
+   * The pointer is placed on a surface that faces the camera, so an effect appears under the
+   * cursor rather than tens of units away on the grazing floor. Moves are projected at most
+   * once per animation frame and never re-render React; presses spawn effects and hand the plane
+   * its impulse through refs.
    */
-  const pointerToSurface = useCallback(
-    (clientX: number, clientY: number): { surface: Vector3; floor: Vector3 | null } => {
-      const rect = gl.domElement.getBoundingClientRect();
-      const ndc = ndcFromClient(clientX, clientY, rect);
-
-      // The scene's canvas is created with a perspective camera; the store's type is the union
-      // of both camera kinds.
-      const perspective = camera as PerspectiveCamera;
-
-      return {
-        surface: pointOnCameraSurface(perspective, ndc),
-        floor: pointOnFloor(perspective, ndc),
-      };
+  const { surface: pointerSurface } = usePointerSurface({
+    enabled: motionEnabled,
+    onSample: (sample, phase) => {
+      if (phase === "press") {
+        const id = nextId.current++;
+        clickRef.current = { point: sample.surface.clone(), id };
+        setRipples((prev) => [
+          ...prev.slice(-(MAX_RIPPLES - 1)),
+          { id, position: sample.surface.clone(), creationTime: clock.elapsedTime },
+        ]);
+      } else if (phase === "secondary") {
+        setWisps((prev) => [
+          ...prev.slice(-(MAX_WISPS - 1)),
+          {
+            id: nextId.current++,
+            position: sample.surface.clone(),
+            creationTime: clock.elapsedTime,
+          },
+        ]);
+      }
     },
-    [camera, gl]
-  );
-
-  useEffect(() => {
-    if (isCalm) return;
-
-    const isControl = (target: EventTarget | null): boolean =>
-      target instanceof Element &&
-      target.closest("a, button, input, textarea, select, [role='button']") !== null;
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0) return;
-      if (isControl(event.target)) return;
-
-      const { surface, floor } = pointerToSurface(event.clientX, event.clientY);
-
-      // The wave that spreads away across the floor, and the ring at the cursor.
-      if (floor) setLastPlaneClick(floor);
-      setRipples((prev) => [
-        ...prev,
-        {
-          id: nextId.current++,
-          position: surface,
-          creationTime: clock.elapsedTime,
-        },
-      ]);
-    };
-
-    const onContextMenu = (event: MouseEvent) => {
-      if (isControl(event.target)) return;
-
-      const { surface } = pointerToSurface(event.clientX, event.clientY);
-
-      setWisps((prev) => [
-        ...prev,
-        {
-          id: nextId.current++,
-          position: surface,
-          creationTime: clock.elapsedTime,
-        },
-      ]);
-    };
-
-    window.addEventListener("pointerdown", onPointerDown, { passive: true });
-    window.addEventListener("contextmenu", onContextMenu, { passive: true });
-    return () => {
-      window.removeEventListener("pointerdown", onPointerDown);
-      window.removeEventListener("contextmenu", onContextMenu);
-    };
-  }, [clock, isCalm, pointerToSurface]);
+  });
 
   return (
     <>
@@ -217,7 +171,8 @@ const SceneContent = ({ isCalm }: { isCalm: boolean }) => {
             primaryColor={themeColors.primary}
             secondaryColor={themeColors.secondary}
             accentColor={themeColors.accent}
-            latestClickPosition={lastPlaneClick}
+            pointer={pointerSurface}
+            click={clickRef}
           />
           <Ripples
             ripples={ripples}
@@ -236,10 +191,15 @@ const SceneContent = ({ isCalm }: { isCalm: boolean }) => {
 };
 
 const EtherealScene = () => {
-  const [isCalm, setIsCalm] = useState(false);
+  const [isLowData, setIsLowData] = useState(false);
+  const [isReduceMotion, setIsReduceMotion] = useState(false);
 
   useEffect(() => {
-    const update = () => setIsCalm(readIsCalm());
+    const update = () => {
+      const root = document.documentElement;
+      setIsLowData(root.hasAttribute("data-low-data"));
+      setIsReduceMotion(root.hasAttribute("data-reduce-motion"));
+    };
     update();
     const observer = new MutationObserver(update);
     observer.observe(document.documentElement, {
@@ -248,6 +208,10 @@ const EtherealScene = () => {
     });
     return () => observer.disconnect();
   }, []);
+
+  // Interactive motion is off when the visitor asked for less motion or is on a constrained
+  // connection. The scene itself still renders (frozen under reduced motion).
+  const motionEnabled = !isLowData && !isReduceMotion;
 
   return (
     <div className="pointer-events-auto absolute inset-0">
@@ -293,16 +257,17 @@ const EtherealScene = () => {
           animationDelay: "3s",
         }}
       />
-      <Canvas
+      <SceneCanvas
+        fallback={null}
         dpr={[1, 1.5]}
         gl={{ alpha: true, antialias: false, powerPreference: "high-performance" }}
         camera={{ position: [0, 2, 5], fov: 75 }}
-        frameloop={isCalm ? "demand" : "always"}
+        frameloop={motionEnabled ? "always" : "demand"}
         className="absolute inset-0"
         style={{ background: "transparent" }}
       >
-        <SceneContent isCalm={isCalm} />
-      </Canvas>
+        <SceneContent motionEnabled={motionEnabled} />
+      </SceneCanvas>
     </div>
   );
 };

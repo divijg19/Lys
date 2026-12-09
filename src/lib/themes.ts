@@ -134,6 +134,3 @@ export type Theme = {
   docs: string;
   sceneKey: ThemeSceneKey;
 };
-
-// Convenience constant of all scene keys (optional)
-export const THEME_SCENE_KEYS: ThemeSceneKey[] = themes.map((t) => t.sceneKey);

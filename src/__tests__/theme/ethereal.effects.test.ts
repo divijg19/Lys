@@ -42,9 +42,12 @@ const SRC = path.resolve(process.cwd(), "src");
  * defects are explained to the next reader -- so the assertions have to look at the code alone.
  */
 const read = (relative: string): string =>
-  readFileSync(path.join(SRC, relative), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  readFileSync(path.join(SRC, relative), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/^\s*\/\/.*$/gm, "");
 
 const ETHEREAL_SCENE = read("components/theme/scenes/EtherealScene.tsx");
+const POINTER = read("hooks/usePointerSurface.ts");
 const PLANE = read("components/theme/effects/FlowingPlane.tsx");
 const RIPPLES = read("components/theme/effects/ethereal/Ripples.tsx");
 const WISPS = read("components/theme/effects/ethereal/Wisps.tsx");
@@ -157,7 +160,7 @@ describe("ethereal scene: one clock for the whole effect lifecycle", () => {
   it("records the creation time from the render clock", () => {
     // Every creation time, not just the first: the scene spawns two kinds of effect, and one of
     // them being on a different clock is enough to break the lifecycle.
-    const creationTimes = [...ETHEREAL_SCENE.matchAll(/creationTime:\s*([^,\n]+)/g)].map((match) =>
+    const creationTimes = [...ETHEREAL_SCENE.matchAll(/creationTime:\s*([^,}\n]+)/g)].map((match) =>
       match[1].trim()
     );
 
@@ -220,13 +223,18 @@ describe("ethereal scene: the effect lands under the pointer", () => {
      * grazing angle, where the ring came out as a thin pale ellipse in the lower part of the
      * screen. It was drawn, and invisible.
      */
-    expect(ETHEREAL_SCENE).toMatch(/pointOnCameraSurface\(/);
+    expect(POINTER).toMatch(/pointOnCameraSurface\(/);
     expect(ETHEREAL_SCENE).toMatch(/setRipples\(/);
   });
 
   it("keeps the floor for the wave that spreads away", () => {
-    expect(ETHEREAL_SCENE).toMatch(/pointOnFloor\(/);
-    expect(ETHEREAL_SCENE).toMatch(/setLastPlaneClick\(/);
+    expect(POINTER).toMatch(/pointOnFloor\(/);
+    expect(ETHEREAL_SCENE).toMatch(/clickRef\.current = /);
+  });
+
+  it("feeds the same pointer into the plane", () => {
+    expect(ETHEREAL_SCENE).toMatch(/pointer=\{pointerSurface\}/);
+    expect(PLANE).toMatch(/uPointer/);
   });
 });
 
@@ -237,12 +245,13 @@ describe("ethereal scene: the interaction is reachable", () => {
      * reaches the canvas: the canvas was the hit target at 0 of 544 sampled points across the
      * whole page. The effects were not merely broken, they were unreachable.
      */
-    expect(ETHEREAL_SCENE).toMatch(/window\.addEventListener\("pointerdown"/);
-    expect(ETHEREAL_SCENE).toMatch(/window\.addEventListener\("contextmenu"/);
+    expect(POINTER).toMatch(/window\.addEventListener\("pointermove"/);
+    expect(POINTER).toMatch(/window\.addEventListener\("pointerdown"/);
+    expect(POINTER).toMatch(/window\.addEventListener\("contextmenu"/);
   });
 
   it("does not take the pointer away from the page's own controls", () => {
-    expect(ETHEREAL_SCENE).toMatch(/closest\("a, button, input, textarea, select/);
+    expect(POINTER).toMatch(/closest\("a, button, input, textarea, select/);
   });
 
   it("raises a ripple on a click and lifts wisps on a right click", () => {
@@ -255,6 +264,7 @@ describe("ethereal scene: the interaction is reachable", () => {
     // clicking the background. From the window that would take the menu away from the whole
     // page, so it no longer does.
     expect(ETHEREAL_SCENE).not.toMatch(/preventDefault/);
+    expect(POINTER).not.toMatch(/preventDefault/);
   });
 });
 

@@ -1,6 +1,9 @@
 {
-  "buildCommand": "bun run build",
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
+  "bunVersion": "1.4.x",
+  "installCommand": "bun install",
+  "buildCommand": "bun run build",
   "functions": {
     "src/app/api/contact/route.ts": {
       "maxDuration": 10

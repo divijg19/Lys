@@ -9,9 +9,9 @@
 // Installs the Three.js console filter at module scope, before the scene mounts.
 import "./installThreeConsole";
 
-import { Canvas } from "@react-three/fiber";
 import { Suspense } from "react";
 import { Starfield } from "@/components/theme/effects/Starfield";
+import { SceneCanvas } from "@/components/theme/SceneCanvas";
 
 /**
  * The background scene component for the Dark theme.
@@ -21,7 +21,8 @@ import { Starfield } from "@/components/theme/effects/Starfield";
 const DarkScene = () => {
   return (
     <Suspense fallback={null}>
-      <Canvas
+      <SceneCanvas
+        fallback={null}
         camera={{ position: [0, 0, 1] }}
         style={{ background: "#030304" }}
       >
@@ -35,7 +36,7 @@ const DarkScene = () => {
           rotationXFactor={40} // The original divisor for the X-axis rotation.
           rotationYFactor={60} // The original divisor for the Y-axis rotation.
         />
-      </Canvas>
+      </SceneCanvas>
     </Suspense>
   );
 };

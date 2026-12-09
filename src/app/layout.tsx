@@ -4,12 +4,8 @@
  */
 
 // Performance and theme components
-// Framer Motion's MotionConfig supplies global reduced-motion handling for its
-// animation primitives; the static-branch gating lives in `useSectionMotion`.
-import { MotionConfig } from "framer-motion";
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
-import { Toaster } from "sonner";
 // SEO and utilities
 import { ClientAttrWrapper } from "@/components/ClientAttrWrapper";
 // Layout components
@@ -20,9 +16,12 @@ import { Navbar } from "@/components/layout/Navbar";
 import { SkipLink } from "@/components/layout/SkipLink";
 import { RootPersonJsonLd } from "@/components/seo/RootPersonJsonLd";
 import { ClientThemeBackground } from "@/components/theme/ClientThemeBackground";
+// Framer Motion's MotionConfig supplies global reduced-motion handling for its
+// animation primitives; the static-branch gating lives in `useSectionMotion`.
+import { MotionProvider } from "@/components/theme/MotionProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { geistMono, geistSans } from "@/lib/fonts";
-import { METADATA_BASE, SITE_URL } from "@/lib/site";
+import { absoluteUrl, METADATA_BASE, SITE_URL } from "@/lib/site";
 import { THEME_NAMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
@@ -42,8 +41,12 @@ export const metadata: Metadata = {
     siteName: "Divij Ganjoo's Portfolio",
     locale: "en_US",
     type: "website",
+    images: [{ url: absoluteUrl("/og-image.png") }],
   },
-  icons: { icon: "/favicon.ico", shortcut: "/favicon-16x16.png", apple: "/apple-touch-icon.png" },
+  twitter: {
+    card: "summary_large_image",
+    images: [absoluteUrl("/og-image.png")],
+  },
 };
 
 export const viewport: Viewport = {
@@ -53,8 +56,6 @@ export const viewport: Viewport = {
   ],
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -80,10 +81,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta
           name="color-scheme"
           content="light dark"
-        />
-        <meta
-          name="theme-color"
-          content="#000000"
         />
         {/*
           No manual `<link rel="preload">` for the hero photo here.
@@ -112,7 +109,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             themes={[...THEME_NAMES]}
           >
             <ClientThemeBackground />
-            <MotionConfig reducedMotion="user">
+            <MotionProvider>
               <SkipLink targetId={mainId} />
               <div className="relative z-10 flex min-h-dvh flex-col">
                 <Navbar />
@@ -129,8 +126,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <ClientFooter />
                 </Suspense>
               </div>
-              <Toaster />
-            </MotionConfig>
+            </MotionProvider>
           </ThemeProvider>
         </ClientAttrWrapper>
       </body>

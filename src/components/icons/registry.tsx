@@ -1,7 +1,7 @@
 import type { ComponentType } from "react";
 import { AwsIcon, DuckDbIcon, LuaIcon, MojoIcon, VercelIcon, YamlIcon } from "@/components/icons";
 
-export const ICON_COMPONENTS = {
+const ICON_COMPONENTS = {
   "mojo.svg": MojoIcon,
   "vercel.svg": VercelIcon,
   "YAML.svg": YamlIcon,
@@ -10,9 +10,9 @@ export const ICON_COMPONENTS = {
   "duckdb.svg": DuckDbIcon,
 } as const;
 
-export type IconName = keyof typeof ICON_COMPONENTS; // e.g. "aws.svg" | "lua.svg" ...
+type IconName = keyof typeof ICON_COMPONENTS; // e.g. "aws.svg" | "lua.svg" ...
 
-export function isIconName(value: string): value is IconName {
+function isIconName(value: string): value is IconName {
   return value in ICON_COMPONENTS;
 }
 

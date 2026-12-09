@@ -1,5 +1,5 @@
 import { About } from "@/components/sections/About";
-import { BlogPreview } from "@/components/sections/BlogPreview";
+import { BlogCta } from "@/components/sections/BlogCta";
 import { Contact } from "@/components/sections/Contact";
 import { Experience } from "@/components/sections/Experience";
 import { Expertise } from "@/components/sections/Expertise";
@@ -19,7 +19,7 @@ export default function HomePage() {
       <Experience />
       <Expertise />
       <ProjectsPreview />
-      <BlogPreview />
+      <BlogCta />
       <Contact />
     </>
   );

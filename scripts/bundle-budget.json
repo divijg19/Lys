@@ -1,5 +1,5 @@
 {
-  "$comment": "Ceilings for the initial JavaScript payload of the homepage, enforced by scripts/check-bundle-budget.mjs. Raise deliberately, with the reason in the commit that raises it.",
-  "maxInitialRawKb": 1150,
-  "maxInitialGzipKb": 372
+  "$comment": "Ceilings for the initial JavaScript payload of the homepage, enforced by scripts/check-bundle-budget.mts. `nomodule` legacy polyfills are excluded: browsers that support ES modules never download them. Raise deliberately, with the reason in the commit that raises it.",
+  "maxInitialRawKb": 885,
+  "maxInitialGzipKb": 290
 }

@@ -1,9 +1,8 @@
 "use client";
 
-import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { AnimatePresence, LayoutGroup, m } from "framer-motion";
 import { BarChart, Cloud, Code, Database, Feather, GraduationCap, Server, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import Image from "next/image";
 import {
   type ComponentType,
   type Dispatch,
@@ -16,10 +15,10 @@ import {
   useRef,
   useState,
 } from "react";
-import { useDebouncedCallback } from "use-debounce";
 import { expertise } from "#velite";
 import { resolveIconFromPath } from "@/components/icons/registry";
 import { Badge } from "@/components/ui/Badge";
+import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { useGridColumns } from "@/hooks/useGridColumns";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { cn } from "@/lib/utils";
@@ -64,12 +63,17 @@ function TechIcon({
     );
   }
   return (
-    <Image
+    // A native <img>, not next/image: this is a local SVG, so the optimiser can only round-trip
+    // the same bytes. It stays lazy, and /assets/* is already served with immutable caching.
+    // biome-ignore lint/performance/noImgElement: local SVG icon -- the optimiser cannot improve it
+    <img
       src={path}
       alt=""
       aria-hidden="true"
       width={size}
       height={size}
+      loading="lazy"
+      decoding="async"
       className={cls}
       style={{ width: size, height: size }}
     />
@@ -82,17 +86,13 @@ export function Expertise() {
   const id = useId();
 
   // Debounced hover intent (enter) & collapse (leave) handlers
-  const debouncedPreview = useDebouncedCallback(
-    (name: string | null) => {
-      setPreviewSkill((prev) => (prev === name ? prev : name));
-    },
-    250,
-    { leading: false, trailing: true }
-  );
+  const debouncedPreview = useDebouncedCallback((name: string | null) => {
+    setPreviewSkill((prev) => (prev === name ? prev : name));
+  }, 200);
 
   const debouncedCollapse = useDebouncedCallback(() => {
     setPreviewSkill(null);
-  }, 180);
+  }, 240);
 
   const collapsePreviewNow = useCallback(() => {
     debouncedPreview.cancel();
@@ -443,18 +443,16 @@ const SkillCard = memo(function SkillCard({
   );
 
   return (
-    <motion.li
+    <m.li
       layout={!reduceMotion}
       transition={
         reduceMotion
           ? { duration: 0 }
           : {
-              layout: {
-                type: "tween",
-                duration: 0.4,
-                delay: 0.02,
-                ease: [0.22, 1, 0.36, 1],
-              },
+              // A spring rather than a 0.4s tween: the tween ran to a clock and stopped dead,
+              // which is what made the expansion feel snappy and absolute. The spring eases
+              // into its final size with a small, natural settle.
+              layout: { type: "spring", stiffness: 210, damping: 27, mass: 0.9 },
             }
       }
       className={cn(effectiveExpanded ? "col-span-2 row-span-2" : undefined)}
@@ -462,14 +460,14 @@ const SkillCard = memo(function SkillCard({
       {/*
         Card container.
 
-        A `motion.div` again so the hover affordance is framer's spring rather than a flat CSS
+        A `m.div` again so the hover affordance is framer's spring rather than a flat CSS
         transition -- that spring is what the card had at v0.1.19 through v0.1.23, and it is what
         makes the hover feel right.
 
         It carries no `role` and no `tabIndex`. The earlier `role="button"` was the actual
         accessibility defect: it made the card a focusable control that contained another
         focusable control (the collapse button), which axe reports as `nested-interactive`.
-        Using `motion.div` is unrelated to that fault, and `whileHover` on a child of a
+        Using `m.div` is unrelated to that fault, and `whileHover` on a child of a
         `layout`-animated parent is exactly the arrangement the baseline used, so the two do not
         fight each other.
 
@@ -477,9 +475,10 @@ const SkillCard = memo(function SkillCard({
         header, badges or competency list. The keyboard control below deliberately has no
         `onClick`: its clicks bubble to this handler, so there is exactly one click path.
       */}
-      <motion.div
-        whileHover={reduceMotion ? undefined : { scale: 1.01 }}
+      <m.div
+        whileHover={reduceMotion ? undefined : { scale: 1.008 }}
         whileTap={reduceMotion ? undefined : { scale: 0.995 }}
+        transition={reduceMotion ? undefined : { type: "spring", stiffness: 320, damping: 26 }}
         /*
          * Hover intent lives here, on the card, and must not be moved onto the trigger button.
          *
@@ -500,8 +499,8 @@ const SkillCard = memo(function SkillCard({
           onSelect(e.currentTarget);
         }}
         className={cn(
-          "group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card shadow-sm ring-primary/40 transition-shadow",
-          effectiveExpanded ? "p-4 shadow-xl" : "hover:shadow-md",
+          "group relative flex h-full w-full flex-col overflow-hidden rounded-lg border bg-card shadow-card ring-primary/40 transition-shadow duration-300",
+          effectiveExpanded ? "p-4 shadow-card-raised" : "hover:shadow-card-hover",
           !effectiveExpanded && "items-center justify-center", // Default state: center all content
           !effectiveExpanded && previewActive && "opacity-90", // subtle de-emphasis (avoid scale jank)
           effectiveExpanded && "items-start justify-start"
@@ -588,7 +587,7 @@ const SkillCard = memo(function SkillCard({
         {/* EXPANDED STATE - description content */}
         <AnimatePresence>
           {effectiveExpanded && (
-            <motion.div
+            <m.div
               key="expanded-content"
               // `animate` is never undefined. Paired with `initial={false}` an undefined
               // `animate` leaves framer holding the `initial` values, which renders the panel at
@@ -618,7 +617,7 @@ const SkillCard = memo(function SkillCard({
               className="mt-3 flex h-full w-full flex-col overflow-hidden"
             >
               {competencies.length > 0 && (
-                <motion.div
+                <m.div
                   className="flex-1 overflow-y-auto pr-1 [-webkit-mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.6),rgba(0,0,0,1)_10%,rgba(0,0,0,1)_90%,rgba(0,0,0,0.6))]"
                   initial={reduceMotion ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }}
@@ -626,7 +625,7 @@ const SkillCard = memo(function SkillCard({
                 >
                   <ul className="space-y-1.5 text-[11px] leading-snug text-muted-foreground">
                     {competencies.map((c, i) => (
-                      <motion.li
+                      <m.li
                         key={c}
                         className="line-clamp-1"
                         initial={reduceMotion ? false : { opacity: 0, x: -4 }}
@@ -636,13 +635,13 @@ const SkillCard = memo(function SkillCard({
                         }
                       >
                         • {c}
-                      </motion.li>
+                      </m.li>
                     ))}
                   </ul>
-                </motion.div>
+                </m.div>
               )}
               {skill.ecosystem && skill.ecosystem.length > 0 && (
-                <motion.div
+                <m.div
                   className="mt-2 flex flex-wrap gap-1.5"
                   initial={reduceMotion ? false : { opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -657,23 +656,21 @@ const SkillCard = memo(function SkillCard({
                       {tool}
                     </Badge>
                   ))}
-                </motion.div>
+                </m.div>
               )}
-              <motion.div
+              <m.div
                 className="pt-2 text-[9px] font-medium uppercase tracking-wide text-primary/80"
                 initial={reduceMotion ? false : { opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={reduceMotion ? { duration: 0 } : { delay: 0.15, duration: 0.2 }}
               >
                 Click for full details
-              </motion.div>
-            </motion.div>
+              </m.div>
+            </m.div>
           )}
         </AnimatePresence>
         <div className="pointer-events-none absolute inset-0 rounded-lg ring-0 group-focus-visible:ring-2 group-focus-visible:ring-primary/40" />
-      </motion.div>
-    </motion.li>
+      </m.div>
+    </m.li>
   );
 });
-
-export default Expertise;

@@ -1,8 +1,8 @@
 // src/components/ui/Button.tsx
 
-import { Slot } from "@radix-ui/react-slot";
 import { cva, type VariantProps } from "class-variance-authority";
 import * as React from "react";
+import { Slot } from "@/components/ui/Slot";
 
 import { cn } from "@/lib/utils"; // Assuming you have this `cn` utility from shadcn/ui
 

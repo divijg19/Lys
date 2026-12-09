@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/contact/route";
 
 /**
@@ -9,38 +9,18 @@ import { POST } from "@/app/api/contact/route";
  *   2. the subject line cannot contain line breaks;
  *   3. provider/runtime failures produce a generic 500 -- no internals reach the client.
  *
- * The Resend SDK is mocked at the module boundary; the route logic itself runs for real,
- * including zod validation and the honeypot/rate-limiter paths.
+ * `fetch` is stubbed; the route logic itself runs for real, including zod validation, the
+ * honeypot/rate-limiter paths and the HTML escaping.
  */
 
-const state = vi.hoisted(() => {
-  type SendResult = {
-    data: { id: string } | null;
-    error: { message: string; name: string } | null;
-  };
-  type SendArgs = {
-    from: string;
-    to: string;
-    subject: string;
-    replyTo: string;
-    html: string;
-  };
-  return {
-    env: { success: true, data: { RESEND_API_KEY: "test-key" } } as
-      | { success: true; data: { RESEND_API_KEY: string } }
-      | { success: false; error: unknown },
-    send: vi.fn(
-      async (_args: SendArgs): Promise<SendResult> => ({ data: { id: "msg_123" }, error: null })
-    ),
-  };
-});
+const state = vi.hoisted(() => ({
+  env: { success: true, data: { RESEND_API_KEY: "test-key" } } as
+    | { success: true; data: { RESEND_API_KEY: string } }
+    | { success: false; error: unknown },
+  fetch: vi.fn(),
+}));
 
 vi.mock("@/lib/env.server", () => ({ getServerEnv: () => state.env }));
-vi.mock("resend", () => ({
-  Resend: class {
-    emails = { send: state.send };
-  },
-}));
 
 /** Unique IP per test so the shared rate limiter doesn't leak state between cases. */
 let ipCounter = 0;
@@ -58,8 +38,18 @@ const makeRequest = (body: unknown): Request => {
 
 beforeEach(() => {
   state.env = { success: true, data: { RESEND_API_KEY: "test-key" } };
-  state.send.mockClear();
-  state.send.mockResolvedValue({ data: { id: "msg_123" }, error: null });
+  state.fetch.mockReset();
+  vi.stubGlobal("fetch", state.fetch);
+  state.fetch.mockResolvedValue(
+    new Response(JSON.stringify({ id: "msg_123" }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    })
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
 });
 
 describe("contact route", () => {
@@ -72,9 +62,15 @@ describe("contact route", () => {
       })
     );
 
-    expect(state.send).toHaveBeenCalledOnce();
-    const call = state.send.mock.calls[0]?.[0];
-    if (!call) throw new Error("expected Resend.emails.send to have been called");
+    expect(state.fetch).toHaveBeenCalledOnce();
+    const init = state.fetch.mock.calls[0]?.[1] as RequestInit | undefined;
+    if (!init?.body) throw new Error("expected the Resend API to have been called");
+    const call = JSON.parse(String(init.body)) as {
+      html: string;
+      subject: string;
+      reply_to: string;
+    };
+    expect(call.reply_to).toBe("attacker@example.com");
     // No raw markup from the sender can survive into the email HTML.
     expect(call.html).not.toContain("<script>alert");
     expect(call.html).not.toContain("<img src=x");
@@ -89,10 +85,12 @@ describe("contact route", () => {
   });
 
   it("never leaks provider error details to the client", async () => {
-    state.send.mockResolvedValueOnce({
-      data: null,
-      error: { message: "provider secret XYZ", name: "validation_error" },
-    });
+    state.fetch.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: "provider secret XYZ", name: "validation_error" }), {
+        status: 422,
+        headers: { "content-type": "application/json" },
+      })
+    );
 
     const response = await POST(
       makeRequest({
