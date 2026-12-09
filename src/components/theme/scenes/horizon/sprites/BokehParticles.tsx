@@ -3,6 +3,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useRef } from "react";
 import { AdditiveBlending, type Points, type PointsMaterial } from "three";
+import { SoftPointsMaterial } from "@/components/theme/effects/SoftPointsMaterial";
 
 interface BokehParticlesProps {
   count?: number;
@@ -69,7 +70,7 @@ export function BokehParticles({ count = 100, active = true }: BokehParticlesPro
           args={[colors, 3]}
         />
       </bufferGeometry>
-      <pointsMaterial
+      <SoftPointsMaterial
         size={0.08}
         vertexColors
         transparent

@@ -8,15 +8,12 @@
 // Installs the Three.js console filter at module scope, before the scene mounts.
 import "./installThreeConsole";
 
-import { useThree } from "@react-three/fiber";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Color, type Vector3 } from "three";
+import { useEffect, useRef, useState } from "react";
+import { Color, Vector3 } from "three";
 import { SceneCanvas } from "@/components/theme/SceneCanvas";
 import { usePointerSurface } from "@/hooks/usePointerSurface";
 import { cssVarToThreeColor } from "@/lib/threeColor";
 import { cn } from "@/lib/utils";
-import { type RippleData, Ripples } from "../effects/ethereal/Ripples";
-import { type WispData, Wisps } from "../effects/ethereal/Wisps";
 import { FlowingPlane } from "../effects/FlowingPlane";
 
 /*
@@ -32,43 +29,18 @@ type ThemeColors = {
   primary: Color;
   secondary: Color;
   accent: Color;
-  primaryForeground: Color;
-  accentForeground: Color;
 };
 
-/* Bounds, not a queue: the oldest effect is dropped when a new one arrives. */
-const MAX_RIPPLES = 4;
-const MAX_WISPS = 2;
-
 const SceneContent = ({ motionEnabled }: { motionEnabled: boolean }) => {
-  const [ripples, setRipples] = useState<RippleData[]>([]);
-  const [wisps, setWisps] = useState<WispData[]>([]);
+  // The liquid-surface point the plane's well follows, and the last press for its ripple.
+  const planePointer = useRef(new Vector3());
   const clickRef = useRef<{ point: Vector3; id: number } | null>(null);
   const [isMounted, setMounted] = useState(false);
   const [themeColors, setThemeColors] = useState<ThemeColors>({
     primary: new Color(),
     secondary: new Color(),
     accent: new Color(),
-    primaryForeground: new Color(),
-    accentForeground: new Color(),
   });
-
-  /*
-   * One clock for the whole scene.
-   *
-   * The ripples and the wisps are spawned from DOM pointer events, but they are aged against
-   * `@react-three/fiber`'s clock inside `useFrame`. Those two clocks have different origins: the
-   * event timestamp counts from the page's time origin, while `clock.getElapsedTime()` counts from
-   * the moment the canvas mounted. The canvas always mounts *after* the page did, so the age
-   * computed from the two came out negative -- every ripple and wisp was invisible, never expired,
-   * and stayed in the scene forever, growing the state, the meshes and the draw calls with every
-   * click.
-   *
-   * The scene's own clock is now used for both ends of the comparison: it is read here, at spawn
-   * time, and read again in the effect that ages it. `clock.elapsedTime` is the raw accumulator,
-   * so reading it does not advance the clock the way `getElapsedTime()` does.
-   */
-  const clock = useThree((state) => state.clock);
 
   /*
    * A monotonic counter, so two effects spawned in the same millisecond cannot collide on a
@@ -82,8 +54,6 @@ const SceneContent = ({ motionEnabled }: { motionEnabled: boolean }) => {
         primary: cssVarToThreeColor("--primary"),
         secondary: cssVarToThreeColor("--secondary"),
         accent: cssVarToThreeColor("--accent"),
-        primaryForeground: cssVarToThreeColor("--primary-foreground"),
-        accentForeground: cssVarToThreeColor("--accent-foreground"),
       });
     };
 
@@ -99,19 +69,8 @@ const SceneContent = ({ motionEnabled }: { motionEnabled: boolean }) => {
 
   useEffect(() => {
     if (motionEnabled) return;
-    setRipples([]);
-    setWisps([]);
     clickRef.current = null;
   }, [motionEnabled]);
-
-  const handleRemoveRipple = useCallback(
-    (id: number) => setRipples((prev) => prev.filter((r) => r.id !== id)),
-    []
-  );
-  const handleRemoveWisp = useCallback(
-    (id: number) => setWisps((prev) => prev.filter((w) => w.id !== id)),
-    []
-  );
 
   /*
    * The interaction is handled on the window, not on the canvas.
@@ -126,10 +85,8 @@ const SceneContent = ({ motionEnabled }: { motionEnabled: boolean }) => {
    * with the scene's own camera. A click on a real control -- a link, a button, a form field --
    * is left alone, so the page keeps behaving exactly as it did.
    *
-   * The gestures are the ones the theme was designed with: a click raises a ripple, a right
-   * click lifts wisps. The right click no longer suppresses the browser's context menu: that
-   * suppression was acceptable while the handler could only fire on the canvas, but from the
-   * window it would take the menu away from the whole page.
+   * A click raises a ripple. Right clicks are left alone entirely: the theme used to spawn a
+   * wisp on them, which collided with the browser's own context menu.
    */
   /*
    * One pointer source for the whole scene.
@@ -139,25 +96,21 @@ const SceneContent = ({ motionEnabled }: { motionEnabled: boolean }) => {
    * once per animation frame and never re-render React; presses spawn effects and hand the plane
    * its impulse through refs.
    */
-  const { surface: pointerSurface } = usePointerSurface({
+  const { active: pointerActive } = usePointerSurface({
     enabled: motionEnabled,
     onSample: (sample, phase) => {
-      if (phase === "press") {
+      /*
+       * The liquid is the floor plane, so that is where effects belong. `sample.floor` is null
+       * above the horizon or outside the plane -- there is nothing to disturb there, so nothing
+       * happens.
+       */
+      const floor = sample.floor;
+      if (!floor) return;
+      if (phase === "move") {
+        planePointer.current.copy(floor);
+      } else if (phase === "press") {
         const id = nextId.current++;
-        clickRef.current = { point: sample.surface.clone(), id };
-        setRipples((prev) => [
-          ...prev.slice(-(MAX_RIPPLES - 1)),
-          { id, position: sample.surface.clone(), creationTime: clock.elapsedTime },
-        ]);
-      } else if (phase === "secondary") {
-        setWisps((prev) => [
-          ...prev.slice(-(MAX_WISPS - 1)),
-          {
-            id: nextId.current++,
-            position: sample.surface.clone(),
-            creationTime: clock.elapsedTime,
-          },
-        ]);
+        clickRef.current = { point: floor.clone(), id };
       }
     },
   });
@@ -166,25 +119,14 @@ const SceneContent = ({ motionEnabled }: { motionEnabled: boolean }) => {
     <>
       {/* --- VISUAL ELEMENTS --- */}
       {isMounted && (
-        <>
-          <FlowingPlane
-            primaryColor={themeColors.primary}
-            secondaryColor={themeColors.secondary}
-            accentColor={themeColors.accent}
-            pointer={pointerSurface}
-            click={clickRef}
-          />
-          <Ripples
-            ripples={ripples}
-            onComplete={handleRemoveRipple}
-            color={themeColors.primaryForeground}
-          />
-          <Wisps
-            wisps={wisps}
-            onComplete={handleRemoveWisp}
-            color={themeColors.accentForeground}
-          />
-        </>
+        <FlowingPlane
+          primaryColor={themeColors.primary}
+          secondaryColor={themeColors.secondary}
+          accentColor={themeColors.accent}
+          pointer={planePointer}
+          pointerActive={pointerActive}
+          click={clickRef}
+        />
       )}
     </>
   );
@@ -244,17 +186,6 @@ const EtherealScene = () => {
           backgroundImage:
             "radial-gradient(ellipse at center, hsl(var(--primary) / 0.2) 0%, transparent 70%)",
           animationDuration: "15s",
-        }}
-      />
-      <div
-        className={cn(
-          "-z-10 absolute right-0 bottom-0 h-2/3 w-2/3 translate-x-1/2 translate-y-1/2 animate-float-subtle rounded-full"
-        )}
-        style={{
-          backgroundImage:
-            "radial-gradient(ellipse at center, hsl(var(--accent) / 0.2) 0%, transparent 70%)",
-          animationDuration: "18s",
-          animationDelay: "3s",
         }}
       />
       <SceneCanvas

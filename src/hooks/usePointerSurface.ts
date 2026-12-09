@@ -6,7 +6,7 @@ import { type PerspectiveCamera, Vector3 } from "three";
 import { ndcFromClient, pointOnCameraSurface, pointOnFloor } from "@/lib/interactionSurface";
 
 export type PointerSample = { surface: Vector3; floor: Vector3 | null };
-export type PointerPhase = "move" | "press" | "secondary";
+export type PointerPhase = "move" | "press";
 
 /**
  * Where the pointer is, in scene space, for a background scene.
@@ -31,6 +31,8 @@ export function usePointerSurface({
   const gl = useThree((state) => state.gl);
   const surfaceRef = useRef(new Vector3());
   const floorRef = useRef<Vector3 | null>(null);
+  // Whether the pointer is currently over the page; consumers ease effects in and out with it.
+  const activeRef = useRef(false);
   const onSampleRef = useRef(onSample);
 
   // Keep the latest callback without re-running the listener effect.
@@ -72,8 +74,14 @@ export function usePointerSurface({
       target.closest("a, button, input, textarea, select, [role='button']") !== null;
 
     const onMove = (event: PointerEvent) => {
+      activeRef.current = true;
       pending = { x: event.clientX, y: event.clientY };
       if (!frame) frame = requestAnimationFrame(flush);
+    };
+
+    const onLeave = (event: PointerEvent) => {
+      // `relatedTarget === null` means the pointer left the document, not just an element.
+      if (event.relatedTarget === null) activeRef.current = false;
     };
 
     const onPress = (event: PointerEvent) => {
@@ -81,22 +89,17 @@ export function usePointerSurface({
       onSampleRef.current?.(project(event.clientX, event.clientY), "press");
     };
 
-    const onSecondary = (event: MouseEvent) => {
-      if (isControl(event.target)) return;
-      onSampleRef.current?.(project(event.clientX, event.clientY), "secondary");
-    };
-
+    document.documentElement.addEventListener("pointerleave", onLeave, { passive: true });
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onPress, { passive: true });
-    window.addEventListener("contextmenu", onSecondary, { passive: true });
 
     return () => {
       if (frame) cancelAnimationFrame(frame);
+      document.documentElement.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onPress);
-      window.removeEventListener("contextmenu", onSecondary);
     };
   }, [camera, enabled, gl]);
 
-  return { surface: surfaceRef, floor: floorRef };
+  return { surface: surfaceRef, floor: floorRef, active: activeRef };
 }

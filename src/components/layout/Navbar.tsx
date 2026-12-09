@@ -52,7 +52,9 @@ export function Navbar() {
           // 2. `justify-center`: All content blocks are centered within the navbar.
           // 3. `gap-x-4` & `md:gap-x-6`: Creates a healthy, responsive space BETWEEN the main groups.
           // 4. `px-4`: Provides the essential padding at the far ends, giving the corner elements breathing room.
-          "-translate-x-1/2 fixed top-4 left-1/2 z-50 flex w-auto items-center justify-center gap-x-4 px-4",
+          // `w-max`, not `w-auto`: a fixed element with `left-1/2` shrink-to-fits against half the
+          // viewport, which squeezed the links into two lines at 1280 and 1440.
+          "-translate-x-1/2 fixed top-4 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] items-center justify-center gap-x-4 px-4",
           "rounded-full border border-border/20 bg-background/80 py-2 shadow-lg backdrop-blur-lg md:gap-x-6",
           "transform-gpu transition-transform duration-700 ease-out",
           scrolledDown ? "-translate-y-28" : "translate-y-0"

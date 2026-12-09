@@ -11,6 +11,7 @@ import { useFrame } from "@react-three/fiber";
 import type { ComponentPropsWithoutRef } from "react";
 import { useRef, useState } from "react";
 import type { Color, Points as ThreePoints } from "three";
+import { SoftPointsMaterial } from "@/components/theme/effects/SoftPointsMaterial";
 import { createPRNG, seedHash } from "@/lib/utils";
 
 /**
@@ -114,7 +115,7 @@ export function Starfield({
             args={[sphere, 3]}
           />
         </bufferGeometry>
-        <pointsMaterial
+        <SoftPointsMaterial
           transparent
           // --- Use configurable props ---
           color={color}
