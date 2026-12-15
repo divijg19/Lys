@@ -8,5 +8,37 @@
     "src/app/api/contact/route.ts": {
       "maxDuration": 10
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/Arcadia",
+      "destination": "/arcadia",
+      "permanent": true
+    },
+    {
+      "source": "/Arcadia/:path*",
+      "destination": "/arcadia/:path*",
+      "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/arcadia/:path*",
+      "destination": "https://arcadia-web.divijganjoo2003.workers.dev/arcadia/:path*"
+    },
+    {
+      "source": "/verse/:path*",
+      "destination": "https://verse.divijganjoo2003.workers.dev/verse/:path*"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/arcadia/:path*",
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "1" }]
+    },
+    {
+      "source": "/verse/:path*",
+      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "1" }]
+    }
+  ]
 }
