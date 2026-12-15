@@ -5,12 +5,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { PortfolioSwitcher, PortfolioSwitcherLinks } from "@/components/layout/PortfolioSwitcher";
 import { ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useIsDesktopViewport } from "@/hooks/useIsDesktopViewport";
 import { useScroll } from "@/hooks/useScroll";
 import { useTheme } from "@/hooks/useTheme";
 import { isolateBackground } from "@/lib/backgroundIsolation";
-import { NAV_LINKS, ROUTES } from "@/lib/routes";
+import { NAV_LINKS } from "@/lib/routes";
 import { acquireScrollLock } from "@/lib/scrollLock";
 import { cn } from "@/lib/utils";
 
@@ -64,13 +65,8 @@ export function Navbar() {
         {/* --- Left Group --- */}
         <div className="flex items-center gap-x-2">
           <ThemeCycleIcon />
-          <Link
-            href={ROUTES.home}
-            className="bg-linear-to-r from-primary to-accent bg-clip-text font-extrabold text-transparent text-xl transition-opacity hover:opacity-80"
-            aria-label="Go to homepage"
-          >
-            Lys
-          </Link>
+          {/* The wordmark is the switcher trigger; the menu's first entry is Lys itself. */}
+          <PortfolioSwitcher />
         </div>
 
         {/* --- Center Group --- */}
@@ -280,6 +276,16 @@ function MobileMenu({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      onClick={(event) => {
+        // Pointer convenience: a click on empty space dismisses the menu. The centred list
+        // fills the dialog, so "empty" is "not a link or button" rather than "the dialog
+        // itself". Keyboard users already have Escape and the toggle.
+        if ((event.target as Element).closest("a, button")) return;
+        setIsMenuOpen(false);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setIsMenuOpen(false);
+      }}
       className="fixed inset-0 top-0 z-40 h-dvh bg-background/80 backdrop-blur-xl md:hidden animate-fade-in"
     >
       <h2
@@ -288,14 +294,15 @@ function MobileMenu({
       >
         Site navigation
       </h2>
-      <ul className="flex h-full flex-col items-center justify-center gap-10">
-        {NAV_LINKS.map((link, index) => (
-          <li
-            key={link.href}
-            className="animate-slot-in"
-            style={{ animationDelay: `${index * 60}ms` }}
-          >
-            {/*
+      <div className="flex h-full flex-col items-center justify-center gap-10">
+        <ul className="flex flex-col items-center gap-8">
+          {NAV_LINKS.map((link, index) => (
+            <li
+              key={link.href}
+              className="animate-slot-in"
+              style={{ animationDelay: `${index * 60}ms` }}
+            >
+              {/*
               No onClick that closes the menu.
 
               Closing here unmounts this anchor in the same tick as the click, so Next's router
@@ -304,15 +311,21 @@ function MobileMenu({
               The menu closes on the pathname changing instead -- see the effect above -- which
               happens after the route has actually committed.
             */}
-            <Link
-              href={link.href}
-              className="block text-center font-bold text-3xl text-muted-foreground transition-colors hover:text-foreground"
-            >
-              {link.label}
-            </Link>
-          </li>
-        ))}
-      </ul>
+              <Link
+                href={link.href}
+                className="block text-center font-bold text-3xl text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {link.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div
+          className="h-px w-16 bg-border/40"
+          aria-hidden="true"
+        />
+        <PortfolioSwitcherLinks />
+      </div>
     </div>
   );
 

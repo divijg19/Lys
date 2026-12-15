@@ -8,6 +8,14 @@ import { SITE_URL } from "@/lib/site";
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: { userAgent: "*", allow: "/" },
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    /*
+     * Discovery for every released portfolio. A sub-path robots.txt is ignored by crawlers,
+     * so the root file is the only place the downstream sitemaps can be declared.
+     */
+    sitemap: [
+      `${SITE_URL}/sitemap.xml`,
+      `${SITE_URL}/arcadia/sitemap.xml`,
+      `${SITE_URL}/verse/sitemap.xml`,
+    ],
   };
 }
