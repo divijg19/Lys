@@ -1,37 +1,39 @@
-/**
- * @file: src/components/theme/scenes/CyberpunkScene.tsx
- * @description: Renders the "Data Rain" effect for the Cyberpunk theme.
- * Identity: "Night City Underbelly"
- */
-
 "use client";
 
-// Installs the Three.js console filter at module scope, before the scene mounts.
-import "./installThreeConsole";
-
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CitySilhouette } from "@/components/theme/effects/cyberpunk/CitySilhouette";
-import { NeonGlow } from "@/components/theme/effects/cyberpunk/NeonGlow";
 
-/**
- * The background scene component for the Cyberpunk theme.
- * It renders the iconic, vertically-scrolling "data rain" or "digital rain" effect,
- * immediately evoking a high-tech, dystopian atmosphere.
- */
-const CyberpunkScene = () => {
-  // Force a remount pulse AFTER theme transition completes to fight potential race with AnimatePresence exit.
-  const [ready, setReady] = useState(false);
+const World = dynamic(() => import("../effects/cyberpunk/World"), { ssr: false });
+
+export default function CyberpunkScene() {
+  const path = usePathname();
+  const [mode, setMode] = useState<"off" | "still" | "live">("off");
   useEffect(() => {
-    const id = requestAnimationFrame(() => setReady(true));
-    return () => cancelAnimationFrame(id);
+    const root = document.documentElement;
+    let supported: boolean | undefined;
+    const sync = () => {
+      if (root.hasAttribute("data-low-data")) return setMode("off");
+      if (supported === undefined) {
+        const gl = document.createElement("canvas").getContext("webgl2");
+        supported = !!gl;
+        gl?.getExtension("WEBGL_lose_context")?.loseContext();
+      }
+      setMode(!supported ? "off" : root.hasAttribute("data-reduce-motion") ? "still" : "live");
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributeFilter: ["data-low-data", "data-reduce-motion"] });
+    return () => observer.disconnect();
   }, []);
-  if (!ready) return null; // brief (1 frame) skip ensures background gradient + container ready
+  if (mode === "off") return null;
   return (
-    <div className="relative h-full w-full">
-      <NeonGlow />
-      <CitySilhouette />
-    </div>
+    <>
+      <World
+        path={path}
+        frozen={mode === "still"}
+      />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(4,7,15,.64),rgba(4,7,15,.36)_60%,rgba(4,7,15,.14))]" />
+    </>
   );
-};
-
-export default CyberpunkScene;
+}

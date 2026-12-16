@@ -4,22 +4,20 @@ This document summarizes the intent, core identity, and key technical components
 
 ---
 
-### Cyberpunk – "Latent Glitch & Neon"
+### Cyberpunk – "Night City: Afterhours"
 
-Atmospheric neon alley receding toward a towering skyline. Foreground elements are intentionally scaled down to emphasize depth.
+Descend through a rainy alley to an overlook. Architecture stays fixed as the camera follows native scroll.
 
 Key Effects:
 
-- Infinite procedural alley: recycled building pairs, FOV-based divergence, vertical descent + stepped drop.
-- Dual data rain canvas: rear layer clipped (top 25% visible), front ambient layer.
-- Procedural lightning (cyan/yellow branching bolts) with idle frame skip.
-- Centralized neon emissive pulse (single frame hook) for power efficiency.
-- Lean + perspective easing for cinematic spread.
+- A seeded skyline, elevated train, service galleries, storefronts and split-crown tower.
+- Local signs, warm interiors, shader rain, steam and distorted street reflections.
+- Fine-pointer parallax, hover/focus lighting and a contact confirmation pulse.
 
 Design Principles:
 
-- High contrast; electric accent colors (cyan, fuchsia, lime) over near-black base.
-- Fast, sharp micro-animations; scanline motifs; subtle glitch allowances.
+- Cyan and rose light over blue-black buildings, with quieter areas behind copy.
+- Keep a level horizon and let buildings and weather reveal depth.
 
 ---
 

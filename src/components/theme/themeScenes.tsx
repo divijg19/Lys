@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import type { ComponentType } from "react";
 import type { ThemeSceneKey } from "@/lib/themes";
+import CyberpunkScene from "./scenes/CyberpunkScene";
 
 // Dynamic scene components (client-only). All heavy visual effects live here.
 const LightScene = dynamic(() => import("@/components/theme/scenes/LightScene"), {
@@ -13,10 +14,8 @@ const DarkScene = dynamic(() => import("@/components/theme/scenes/DarkScene"), {
   ssr: false,
   loading: () => null,
 });
-const CyberpunkScene = dynamic(() => import("@/components/theme/scenes/CyberpunkScene"), {
-  ssr: false,
-  loading: () => null,
-});
+// Cyberpunk's small preference gate loads its World directly, avoiding a
+// second dynamic import round trip and skipping Three.js entirely on Save-Data.
 const EtherealScene = dynamic(() => import("@/components/theme/scenes/EtherealScene"), {
   ssr: false,
   loading: () => null,

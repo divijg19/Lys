@@ -21,7 +21,7 @@ import { themeScenes } from "./themeScenes";
 const FALLBACK_GRADIENTS: Record<string, string> = {
   light: "bg-gradient-to-br from-white via-neutral-100 to-neutral-200",
   dark: "bg-gradient-to-br from-black via-neutral-900 to-black",
-  cyberpunk: "bg-gradient-to-br from-[#1a0826] via-[#2d0a3a] to-[#4b1760]", // dark moody purples
+  cyberpunk: "night-city-fallback",
   ethereal: "bg-fallback-ethereal",
   horizon: "bg-gradient-to-br from-slate-950 via-slate-900 to-amber-950",
   mirage: "bg-gradient-to-br from-orange-200 via-amber-100 to-rose-100",

@@ -89,15 +89,7 @@ describe("@keyframes names", () => {
      * A definition with no reference at all is dead weight that still occupies a global name, so a
      * later rule can collide with it invisibly.
      *
-     * References have to be looked for in two places, not one. A first version of this check only
-     * scanned the stylesheets for `animation` / `animation-name` declarations and reported
-     * `beacon-blink` and `rain-fall` as orphans. Both are genuinely used -- through Tailwind
-     * arbitrary values in `CitySilhouette.tsx`:
-     *
-     *   animate-[beacon-blink_2s_ease-in-out_infinite]
-     *   animate-[rain-fall_1.4s_linear_infinite]
-     *
-     * Neither appears in any `.css` file, so a stylesheet-only search cannot see them.
+     * Tailwind arbitrary values in components can also reference CSS keyframes.
      */
     const allCss = files.map((f) => stripComments(read(f))).join("\n");
     const componentSource = readComponentSources();

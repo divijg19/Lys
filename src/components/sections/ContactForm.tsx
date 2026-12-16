@@ -97,6 +97,7 @@ export function ContactFormPanel() {
       }
 
       setStatus({ status: "success" });
+      window.dispatchEvent(new Event("lys:message-sent"));
       setAnnounced("Message sent successfully.");
       reset();
     } catch (error) {
