@@ -26,13 +26,13 @@ export const PORTFOLIOS: readonly Portfolio[] = [
   {
     name: "Arcadia",
     href: "https://divijganjoo.me/arcadia",
-    fallback: "https://arcadia-web.divijganjoo2003.workers.dev/Arcadia/",
+    fallback: "https://arcadia-web.divijganjoo2003.workers.dev/arcadia/",
     blurb: "Games and interactive experiments.",
   },
   {
     name: "Verse",
     href: "https://divijganjoo.me/verse",
-    fallback: "https://verse.divijganjoo2003.workers.dev/",
+    fallback: "https://verse.divijganjoo2003.workers.dev/verse",
     blurb: "Long-form writing and published work.",
   },
 ];

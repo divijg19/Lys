@@ -26,6 +26,14 @@ describe("portfolio data", () => {
     expect(PORTFOLIOS.filter((portfolio) => portfolio.active).map((p) => p.name)).toEqual(["Lys"]);
     expect(PORTFOLIOS[0].href).toBe("https://divijganjoo.me/");
     expect(PORTFOLIOS[0].fallback).toBeUndefined();
+
+    // Fallbacks point at the prefixed, lowercase origins - the Worker roots are not the apps.
+    expect(PORTFOLIOS.find((p) => p.name === "Arcadia")?.fallback).toBe(
+      "https://arcadia-web.divijganjoo2003.workers.dev/arcadia/"
+    );
+    expect(PORTFOLIOS.find((p) => p.name === "Verse")?.fallback).toBe(
+      "https://verse.divijganjoo2003.workers.dev/verse"
+    );
   });
 
   it("never references the private Verse authoring application", () => {
@@ -133,7 +141,7 @@ describe("the mobile switcher inside the overlay", () => {
     await waitFor(() =>
       expect(link).toHaveAttribute(
         "href",
-        "https://arcadia-web.divijganjoo2003.workers.dev/Arcadia/"
+        "https://arcadia-web.divijganjoo2003.workers.dev/arcadia/"
       )
     );
   });
