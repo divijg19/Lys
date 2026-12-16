@@ -1,68 +1,42 @@
-/**
- * @file: src/components/theme/effects/light/HUD.tsx
- * @description: Renders the complete Heads-Up Display for the Light theme.
- * This component includes the corner brackets, the telemetry panel for distance
- * and scan targets, and the intuitive camera view toggle. It is built to be
- * stable, clean, and adhere to React best practices.
- */
+import { useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 
-"use client";
-
-// This component receives all necessary state as props from the main scene.
-interface HUDProps {
-  isThirdPerson: boolean;
-  setIsThirdPerson: (value: boolean) => void;
-  hasReachedAnomaly: boolean;
-  distance: number;
-  scanTarget: string | null;
-}
-
-// --- DEFINITIVE REFINEMENT: Destructure props directly for improved clarity. ---
-export function HUD({
-  isThirdPerson,
-  setIsThirdPerson,
-  hasReachedAnomaly,
-  distance,
-  scanTarget,
-}: HUDProps) {
-  return (
-    <div
-      className="pointer-events-none absolute inset-0 z-10"
-      aria-hidden="true"
+export function PerspectiveToggle({ third, toggle }: { third: boolean; toggle: () => void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    const nav = document.querySelector('header > nav[aria-label="Main navigation"]');
+    const control = button.current;
+    if (!nav || !control) return;
+    const position = () => {
+      const fits = (window.innerWidth - nav.clientWidth) / 2 > control.offsetWidth + 32;
+      control.style.top = `max(env(safe-area-inset-top), ${fits ? 16 : nav.clientHeight + 26}px)`;
+    };
+    const observer = new ResizeObserver(position);
+    observer.observe(nav);
+    observer.observe(control);
+    window.addEventListener("resize", position);
+    position();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", position);
+    };
+  }, []);
+  return createPortal(
+    <button
+      ref={button}
+      type="button"
+      aria-label="Third-person view"
+      aria-pressed={third}
+      onClick={toggle}
+      className="fixed right-[max(1rem,env(safe-area-inset-right))] top-24 z-30 min-h-11 min-w-11 rounded-full border border-border/40 bg-background/95 px-3 font-mono text-foreground text-xs shadow-sm hover:bg-muted focus-visible:ring-2"
+      data-perspective={third ? "third" : "first"}
     >
-      {/* Top Left HUD element */}
-      <div className="absolute top-4 left-4 h-8 w-8 border-[hsl(var(--foreground)/0.2)] border-t-2 border-l-2" />
-
-      {/* Top Right HUD (with Toggle Camera) */}
-      <div className="absolute top-4 right-4 flex h-auto w-auto flex-col items-end border-[hsl(var(--foreground)/0.2)] border-t-2 border-r-2 p-2">
-        <p className="font-mono text-[hsl(var(--foreground)/0.5)] text-xs">
-          VIEW: {isThirdPerson ? "THIRD-PERSON" : "FIRST-PERSON"}
-        </p>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            setIsThirdPerson(!isThirdPerson);
-          }}
-          disabled={hasReachedAnomaly}
-          className="pointer-events-auto mt-2 px-2 py-1 font-semibold text-[hsl(var(--foreground)/0.7)] text-xs uppercase tracking-widest ring-1 ring-[hsl(var(--foreground)/0.2)] transition-colors hover:bg-[hsl(var(--foreground)/0.05)] hover:text-[hsl(var(--foreground))] active:bg-[hsl(var(--foreground)/0.1)] disabled:pointer-events-none disabled:opacity-50"
-        >
-          Toggle View
-        </button>
-      </div>
-
-      {/* Bottom Left HUD (Telemetry Panel) */}
-      <div className="absolute bottom-4 left-4 flex h-auto w-auto min-w-[200px] flex-col border-[hsl(var(--foreground)/0.2)] border-b-2 border-l-2 p-2">
-        <p className="font-mono text-[hsl(var(--foreground)/0.5)] text-xs">
-          DIST. TO ANOMALY: {distance.toFixed(2)}
-        </p>
-        <p className="font-mono text-[hsl(var(--foreground)/0.5)] text-xs">
-          SCAN TARGET: {scanTarget ?? "NONE"}
-        </p>
-      </div>
-
-      {/* Bottom Right HUD element */}
-      <div className="absolute right-4 bottom-4 h-8 w-8 border-[hsl(var(--foreground)/0.2)] border-r-2 border-b-2" />
-    </div>
+      <span aria-hidden="true">
+        {third ? "3" : "1"}
+        <span className="md:hidden">P</span>
+        <span className="hidden md:inline">{third ? "rd" : "st"} person</span> ⇄
+      </span>
+    </button>,
+    document.body
   );
 }

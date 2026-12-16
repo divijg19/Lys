@@ -17,6 +17,7 @@ export const surface = {
   expressway: 10,
   cable: 11,
   grille: 12,
+  advert: 13,
 } as const;
 export const bridge = 39;
 export const lamps = [
@@ -32,6 +33,23 @@ export const lamps = [
   { at: 98, side: 1, bottom: 2.3, hue: 0 },
 ];
 export const lampX = 4.1;
+
+// x, sill, station, width, height, campaign. Leave the crown and canal clear.
+export const displays = [
+  [-4.7, 18, 12, 4.9, 2, 0],
+  [4.8, 9, 25, 4.7, 2, 1],
+  [0, 9, 36.2, 7, 1.4, 2],
+  [-4.9, 4.6, 52, 4.1, 1.65, 3],
+  [4.8, 3.8, 62, 4.6, 2, 1],
+  [-4.6, 4.3, 69, 4.8, 2, 0],
+  [4.8, 5.9, 76, 4.9, 1.9, 3],
+  [-4.7, 3.9, 83, 4.7, 1.8, 1],
+  [4.6, 4.1, 94, 4.5, 1.8, 2],
+  [-26, 4, 156, 12, 5, 0],
+  [21, 8, 154, 11, 5, 1],
+  [10.5, 0, 164, 7, 2.4, 2],
+  [-15, -5, 135, 7, 3, 3],
+];
 
 export function buildCity(skyline = false) {
   const random = createPRNG(seedHash(skyline ? "cyberpunk:harbor:v1" : "cyberpunk:alley:v1"));
@@ -167,6 +185,20 @@ export function buildCity(skyline = false) {
     box(0, 1.05, 110, 16, 0.009, 0.1, rail);
     box(0, 0.53, 110, 16, 0.018, 0.035);
     box(0, -0.5, (distance + 5) / 2, 16, 0.48, distance + 5);
+  }
+  for (const [x, y, z, w, h, id] of displays) {
+    if (z > distance !== skyline) continue;
+    const hue = id === 3 ? 2 : id % 2;
+    box(x, y - 0.09, z + 0.19, w + 0.2, h + 0.18, 0.32);
+    blocks.push([x, y + h / 2, -z, w, h, 0.09, surface.advert, hue, id]);
+    box(x, y - 0.1, z, w + 0.15, 0.052, 0.16, strip, hue);
+    if (skyline) {
+      box(x, y - 12, z + 1.6, w * 0.92, 12 + h, 2.5, windows, hue);
+    } else if (x) {
+      for (const offset of [0.22, h - 0.22])
+        box(x + Math.sign(x) * 1.4, y + offset, z + 0.45, w, 0.12, 0.17);
+      box(x, y + h + 0.1, z + 0.16, w * 0.69, 0.43, 0.6, surface.grille);
+    }
   }
   // The camera always faces -Z. Submit opaque surfaces front to back once
   // so depth testing rejects the hidden skyline before fragment shading.

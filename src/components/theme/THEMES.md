@@ -12,7 +12,7 @@ Key Effects:
 
 - A seeded harbor skyline with a split-crown landmark, rail traffic and a reflective canal.
 - Residential galleries, suspended cables, industrial service ducts and recessed shops.
-- Local signs, warm interiors, shader rain, steam and distorted street reflections.
+- Atlas-backed advertisements, warm interiors, shader rain, steam and distorted street reflections.
 - Fine-pointer parallax, hover/focus lighting and a contact confirmation pulse.
 
 Design Principles:
@@ -28,11 +28,9 @@ Serene, luminous field anchored by a flowing noise-driven plane and ephemeral in
 
 Key Effects:
 
-- The field's colour is a gradient of the theme's own three pastels, with two slow blobs over it;
-  the 3D plane adds the structure, not the colour.
-- FlowingPlane (dual-scale noise from a periodic texture, displaced at 128x128 segments).
-- Every fade is per second rather than per frame, so the scene moves the same way on every
-  display.
+- A viewport-filling silk surface blends three theme pastels with continuous highlights.
+- The pointer depresses the surface. Background taps launch up to four waves.
+- A shared clock drives texture drift and wave propagation.
 
 Design Principles:
 
@@ -46,9 +44,9 @@ Expansive, forward journey culminating in anomaly encounter sequence.
 
 Key Effects:
 
-- CameraRig state machine: free travel → cinematic third-person → anomaly lock.
-- Debris field + star/particle parallax.
-- HUD distance feedback.
+- First-person flight or a chase view of the procedural exploration ship.
+- Orbiting shards disperse as the anomaly expands.
+- The perspective toggle switches between the white hole and the ship in the void.
 
 Design Principles:
 
@@ -71,29 +69,8 @@ Design Principles:
 
 ---
 
-### Simple / Dark / Light (Foundational Modes)
+### Vista
 
-Baseline accessibility & contrast variants; act as low-complexity fallbacks in reduced-motion / low-data contexts.
-
-Shared Technical Notes:
-
-- Theme registry (`lib/themes.ts`) enumerates all names consumed by `ThemeProvider`.
-- `ThemeBackground` orchestrates graceful cross-fades & low-data gating.
-- All scenes respect `data-reduce-motion` and `data-low-data` attributes for perf & accessibility.
-
----
-
-### Performance Patterns (Cross-Theme)
-
-- Frame consolidation (shared pulses, centralized loops).
-- Ref caches for scene objects (avoid per-frame tree scans).
-- Idle skipping for procedural canvases (lightning).
-- Precomputed per-building factors (divergence, pair index fraction).
-
-### Roadmap (Visual Enhancements)
-
-- Mirage heat refraction shader.
-- Worker-offloaded rain / lightning (OffscreenCanvas) when supported.
-- Unified EffectsClock to sync noise phases & pulses across themes.
-
-This guide evolves with each thematic refinement; maintain behavioral parity when optimizing.
+Light, Dark, Cyberpunk, Ethereal, Horizon and Mirage end with a clear viewport
+on the live homepage. Simple ends at Contact. See [Architecture](../../../ARCHITECTURE.md)
+for lifecycle, fallback and verification details.

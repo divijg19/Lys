@@ -26,7 +26,6 @@
 }
 
 /* background-position driven */
-.animate-dreamscape-flow,
 .animate-sky-pan,
 .animate-pan-diagonal,
 .animate-horizon-sunrise-shimmer,
@@ -61,24 +60,6 @@
 /* A slow, multi-directional pan used for subtle background light shifts. */
 /* === Theme 2: Dark (Cosmic Noir) === */
 /* Slow scroll for distant, primary starfield */
-/* Faster scroll for closer, parallax star layers */
-/* === Theme 4: Ethereal (Lucid Dreamscape) === */
-/* Used for the soft, flowing gradients in the Ethereal theme background. */
-@keyframes dreamscape-flow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
-}
-.animate-dreamscape-flow {
-  animation: dreamscape-flow 25s ease infinite;
-}
-
 /* The gentle floating motion for UI elements */
 @keyframes float-subtle {
   0% {
@@ -381,7 +362,6 @@ html[data-theme="simple"] .transition-transform {
  */
 @media (prefers-reduced-motion: reduce) {
   .animate-slot-in,
-  .animate-dreamscape-flow,
   .animate-float-subtle,
   .animate-sky-pan,
   .animate-pan-diagonal,

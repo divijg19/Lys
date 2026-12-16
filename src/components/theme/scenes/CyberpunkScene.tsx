@@ -11,15 +11,9 @@ export default function CyberpunkScene() {
   const [mode, setMode] = useState<"off" | "still" | "live">("off");
   useEffect(() => {
     const root = document.documentElement;
-    let supported: boolean | undefined;
     const sync = () => {
       if (root.hasAttribute("data-low-data")) return setMode("off");
-      if (supported === undefined) {
-        const gl = document.createElement("canvas").getContext("webgl2");
-        supported = !!gl;
-        gl?.getExtension("WEBGL_lose_context")?.loseContext();
-      }
-      setMode(!supported ? "off" : root.hasAttribute("data-reduce-motion") ? "still" : "live");
+      setMode(root.hasAttribute("data-reduce-motion") ? "still" : "live");
     };
     sync();
     const observer = new MutationObserver(sync);

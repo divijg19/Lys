@@ -19,6 +19,7 @@ import { useEffect, useState } from "react";
  */
 import { type DayPhase, useDayPhase } from "@/hooks/useDayPhase";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+import { canUseWebGL } from "../capability";
 
 const HorizonTheaterCanvas = dynamic(
   () =>
@@ -31,16 +32,6 @@ const HorizonTheaterCanvas = dynamic(
 
 const HORIZON_GRAIN_DATA_URI =
   "data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='180'%20height='180'%20viewBox='0%200%20180%20180'%3E%3Cfilter%20id='n'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.9'%20numOctaves='3'%20stitchTiles='stitch'/%3E%3C/filter%3E%3Crect%20width='180'%20height='180'%20filter='url(%23n)'%20opacity='.38'/%3E%3C/svg%3E";
-
-const canUseWebGL = (): boolean => {
-  if (typeof document === "undefined") return false;
-  try {
-    const canvas = document.createElement("canvas");
-    return Boolean(canvas.getContext("webgl2") || canvas.getContext("webgl"));
-  } catch {
-    return false;
-  }
-};
 
 interface HorizonVariant {
   id: string; // semantic id (e.g., sunrise, sunset, night-city)
