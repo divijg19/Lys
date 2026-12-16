@@ -1,0 +1,224 @@
+import { bridge, lampX, surface } from "./city";
+
+// These unlit shaders author screen colours directly. All positions, including
+// light footprints and rain, are in the same metre grid as the architecture.
+const signals = `
+  uniform vec4 signals;
+  #define clockTime signals.x
+  #define project signals.y
+  #define circuit signals.z
+  #define message signals.w
+`;
+const common = `${signals}
+  uniform vec3 accent;
+  float hash(vec2 p) {
+    vec3 q = fract(p.xyx * vec3(.1031,.1030,.0973));
+    q += dot(q, q.yzx + 33.33);
+    return fract((q.x + q.y) * q.z);
+  }
+  float noise(vec2 p) {
+    vec2 i=floor(p), f=fract(p);
+    f=f*f*(3.-2.*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+               mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+  }
+  vec3 lightColor(float hue, float station) {
+    vec3 c=hue<.5 ? vec3(.08,.84,.98) :
+           hue<1.5 ? vec3(1.,.12,.55) : vec3(1.,.58,.28);
+    if(station>65. && station<102.)
+      c=mix(c,accent,project*.88);
+    return c;
+  }
+  vec3 mist(vec3 p,vec3 color) {
+    float d=length(p-cameraPosition);
+    float haze=1.-exp(-d*.009);
+    vec3 air=mix(vec3(.12,.21,.31),vec3(.34,.24,.43),
+                 smoothstep(0.,42.,p.y));
+    return mix(color,air,haze);
+  }
+`;
+
+export const skyVertex = `
+  varying vec3 ray;
+  void main() {
+    ray=vec3(position.xy/vec2(projectionMatrix[0][0],projectionMatrix[1][1]),-1.)*mat3(viewMatrix);
+    gl_Position=vec4(position.xy,1.,1.);
+  }
+`;
+export const skyFragment = `${common}
+  varying vec3 ray;
+  void main() {
+    vec3 dir=normalize(ray);
+    vec2 uv=dir.xy*vec2(3.,7.)+vec2(clockTime*.005,0.);
+    float vapor=noise(uv)+.45*noise(uv*2.4);
+    vec3 sky=mix(vec3(.32,.29,.45),vec3(.035,.055,.12),
+                 smoothstep(-.15,.62,dir.y+.14*vapor));
+    gl_FragColor=vec4(sky+vec3(.08,.035,.1)*vapor,1.);
+  }
+`;
+
+export const facadeVertex = `
+  attribute vec3 style;
+  varying vec3 world;
+  flat varying vec3 face, detail;
+  varying vec2 panel;
+  ${signals}
+  void main(){
+    vec4 p=instanceMatrix*vec4(position,1.);
+    if(style.x==${surface.train}.) p.x+=mod(clockTime*2.1+12.,62.)-31.;
+    world=p.xyz;
+    face=normal;
+    panel=uv;
+    detail=style;
+    gl_Position=projectionMatrix*viewMatrix*p;
+  }
+`;
+
+export const facadeFragment = `${common}
+  uniform vec4 sources[4];
+  varying vec3 world;
+  flat varying vec3 face, detail;
+  varying vec2 panel;
+  void main(){
+    float kind=detail.x, seed=detail.z;
+    vec3 lamp=lightColor(detail.y,-world.z);
+    vec2 p=vec2(abs(face.x)>.5 ? world.z : world.x,world.y);
+    float blocks=.65+.35*seed;
+    vec3 c=vec3(.045,.068,.112)*blocks*(1.+face.y*.35+abs(face.z)*.38);
+    if(kind==${surface.windows}. || kind==${surface.train}.){
+      vec2 grid=p*vec2(.83,.46);
+      if(kind==${surface.train}.) grid=panel*vec2(12.,1.);
+      vec2 f=abs(fract(grid)-.5);
+      vec2 aa=max(fwidth(grid),vec2(.002));
+      vec2 win=1.-smoothstep(vec2(.32,.245)-aa,vec2(.32,.245)+aa,f);
+      float room=hash(floor(grid)+seed*83.);
+      vec3 tint=room>.92?vec3(.96,.58,.32):vec3(.26,.64,.84);
+      float lit=kind==${surface.train}. ? .65 : step(.73,room)*(.2+.29*hash(floor(grid)));
+      if(abs(face.y)<.5) c+=win.x*win.y*(tint*lit+vec3(.018,.028,.045));
+      c+=vec3(.02,.035,.055)*smoothstep(.41,.48,f.y);
+    }else if(kind==${surface.sign}. && face.z>.5){
+      // Horizontal and vertical strokes form four distinct data glyphs.
+      vec2 st=panel*vec2(1.,4.);
+      vec2 q=fract(st)-.5;
+      vec2 cell=floor(q*3.+.5);
+      vec2 stroke=abs(q-cell*.29);
+      float code=floor(st.y)+seed*57.;
+      float a=hash(vec2(cell.x+code,step(0.,q.y)));
+      float b=hash(vec2(step(0.,q.x),cell.y+code));
+      float width=min(stroke.x+step(a,.37),stroke.y+step(b,.37));
+      float glyph=(1.-smoothstep(.027,.046,width))*(1.-step(.34,max(abs(q.x),abs(q.y))));
+      vec2 edge=abs(panel-.5);
+      float rim=step(.473,edge.x)+step(.492,edge.y);
+      float sweep=fract(st.y*.25+clockTime*.12+seed);
+      c+=lamp*(.065+.55*rim+glyph*(.53+.25*sweep));
+      c+=vec3(.14)*glyph;
+    }else if(kind==${surface.glass}.){
+      vec2 mullion=abs(fract(p*vec2(.58,.32))-.5);
+      c+=lamp*(.08+.28*panel.y)*(1.-step(.46,max(mullion.x,mullion.y)));
+    }else if(kind==${surface.strip}.){
+      float pulse=1.-smoothstep(0.,2.,abs(-world.z-45.-circuit*37.));
+      pulse*=1.-step(.999,circuit);
+      c+=lamp*(.52+.46*pulse);
+    }else if(kind==${surface.rail}.){
+      c+=lamp*(.25+.75*(1.-smoothstep(.1,1.6,abs(world.x+9.-message*18.))));
+    }else if(kind==${surface.beacon}.){
+      c+=lamp*(.52+.42*sin(clockTime*1.8+seed*22.));
+    }
+    // Local light spill from the sign on the wall behind it.
+    if(abs(face.x)>.5 && abs(world.x)<8. && kind!=${surface.sign}.){
+      c+=vec3(.027,.034,.047)*exp(-abs(world.y-3.55)*2.);
+      for(int i=0;i<4;i++){
+        vec4 s=sources[i];
+        vec3 offset=(world-s.xzy)*vec3(.7,.44,.67);
+        float spill=max(0.,1.-dot(offset,offset)*.09);
+        c+=lightColor(s.w,-s.y)*spill*spill*.17;
+      }
+    }
+    gl_FragColor=vec4(mist(world,c),1.);
+  }
+`;
+
+export const streetVertex = `
+  varying vec3 world;
+  void main(){
+    vec4 p=modelMatrix*vec4(position,1.);
+    world=p.xyz;
+    gl_Position=projectionMatrix*viewMatrix*p;
+  }
+`;
+export const streetFragment = `${common}
+  uniform vec4 sources[4];
+  varying vec3 world;
+  void main(){
+    vec2 p=world.xz;
+    vec3 eye=cameraPosition-world;
+    float d=length(eye);
+    float grit=noise(p*vec2(9.,42.));
+    float puddle=smoothstep(.15,.85,noise(p*vec2(1.2,2.6)));
+    float ripple=grit-.5+.14*sin(p.y*22.+clockTime*2.);
+    float seam=step(.984,fract(p.y*.48));
+    float curb=smoothstep(3.9,3.96,abs(p.x));
+    vec3 c=vec3(.044,.067,.105)*(.84+.33*grit+.45*curb-.42*seam);
+    c+=vec3(.09,.13,.16)*(1.-smoothstep(.02,.055,abs(abs(p.x)-3.75)));
+    for(int i=0;i<4;i++){
+      vec4 source=sources[i];
+      // Intersect a mirrored ray with the plane of each projecting sign.
+      float k=(cameraPosition.z-source.y)/max(.01,eye.z);
+      vec2 hit=vec2(cameraPosition.x-eye.x*k,eye.y*(k-1.));
+      vec2 delta=hit-vec2(source.x,source.z);
+      delta.x+=ripple*(.65+abs(delta.y)*.16);
+      float streak=1./(1.+delta.x*delta.x*2.4+delta.y*delta.y*.24);
+      float reach=(1.-smoothstep(11.,26.,abs(cameraPosition.z-source.y)))*smoothstep(.86,1.2,k);
+      c+=lightColor(source.w,-source.y)*reach*streak*(.23+.6*puddle+.14*grit);
+    }
+    gl_FragColor=vec4(mist(world,c),1.);
+  }
+`;
+
+export const glowVertex = `
+  attribute vec3 style;
+  varying vec2 v;
+  flat varying vec3 detail;
+  void main(){
+    v=uv*2.-1.;
+    detail=style;
+    gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);
+  }
+`;
+export const glowFragment = `${common}
+  varying vec2 v;
+  flat varying vec3 detail;
+  void main(){
+    float halo=max(0.,1.-length(v));
+    vec3 color=lightColor(detail.x,detail.y);
+    if(detail.z>.5){
+      float vapor=noise(vec2(v.x*3.,v.y*2.-clockTime*.48));
+      halo*=vapor*.79;
+      color=vec3(.38,.55,.74);
+    }
+    gl_FragColor=vec4(color,halo*halo*.42);
+  }
+`;
+
+export const rainVertex = `
+  attribute vec3 drop;
+  ${signals}
+  varying float strength;
+  void main(){
+    vec3 p=drop*vec3(14.,16.,18.);
+    p.y-=clockTime*(6.+drop.x*3.);
+    p.x+=clockTime*.32;
+    p=mod(p-cameraPosition,vec3(14.,16.,18.))-vec3(7.,8.,18.)+cameraPosition;
+    float depth=cameraPosition.z-p.z;
+    strength=smoothstep(.6,2.,depth)*(1.-smoothstep(11.,18.,depth));
+    strength*=smoothstep(2.5,3.5,abs(p.z+${bridge}.));
+    strength*=.12+.2*smoothstep(2.5,${lampX},abs(p.x));
+    p.xy+=position.xy*vec2(.009+depth*.001,.11+drop.y*.13);
+    p.x-=position.y*.014;
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+  }
+`;
+export const rainFragment = `
+  varying float strength;
+  void main(){ gl_FragColor=vec4(.5,.72,.9,strength); }
+`;

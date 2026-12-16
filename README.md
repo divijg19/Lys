@@ -10,14 +10,14 @@ Lys is a laptop-first web-based performance‑focused, multi‑aesthetic develop
 
 ## ✨ Features Overview
 
-| Domain         | Highlights                                                                                                                                 |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Theming        | 7 switchable worlds (light, dark, cyberpunk, ethereal, horizon, mirage, simple) with shared semantic tokens                                |
-| 3D / FX        | Procedural city alley (alley scroll + divergence), lightning bolts, data rain, starfield, flowing plane, particles, ripples, anomaly scene |
-| Performance    | Centralized effect loops, memoized scene data, ref‑based decay logic, conditional rendering (low‑data / reduced‑motion)                    |
-| Accessibility  | Skip link, semantic MDX rendering, reduced motion & data fallbacks, keyboard focus integrity                                               |
-| Content System | MDX project pages (Velite pipeline), YAML structured bio / expertise / resume data                                                         |
-| Tooling        | Biome (lint+format), Vitest, Storybook, type‑safe theme registry, strict tsconfig                                                          |
+| Domain         | Highlights                                                                                                                            |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Theming        | 7 switchable worlds (light, dark, cyberpunk, ethereal, horizon, mirage, simple) with shared semantic tokens                           |
+| 3D / FX        | Scroll through Night City, with a suspended train, wet neon reflections and rain; starfield, flowing plane, ripples and anomaly scene |
+| Performance    | Centralized effect loops, memoized scene data, ref‑based decay logic, conditional rendering (low‑data / reduced‑motion)               |
+| Accessibility  | Skip link, semantic MDX rendering, reduced motion & data fallbacks, keyboard focus integrity                                          |
+| Content System | MDX project pages (Velite pipeline), YAML structured bio / expertise / resume data                                                    |
+| Tooling        | Biome (lint+format), Vitest, Storybook, type‑safe theme registry, strict tsconfig                                                     |
 
 ## 🧪 Quality & Tooling
 

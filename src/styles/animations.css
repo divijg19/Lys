@@ -27,7 +27,6 @@
 
 /* background-position driven */
 .animate-dreamscape-flow,
-.animate-data-rain,
 .animate-sky-pan,
 .animate-pan-diagonal,
 .animate-horizon-sunrise-shimmer,
@@ -63,20 +62,6 @@
 /* === Theme 2: Dark (Cosmic Noir) === */
 /* Slow scroll for distant, primary starfield */
 /* Faster scroll for closer, parallax star layers */
-/* === Theme 3: Cyberpunk (Midnight Alley, Neon Rain) === */
-/* Simulates the endless scroll of a data rain terminal background */
-@keyframes data-rain {
-  from {
-    background-position: 0 0;
-  }
-  to {
-    background-position: 0 -1000px;
-  }
-}
-.animate-data-rain {
-  animation: data-rain 25s linear infinite;
-}
-
 /* === Theme 4: Ethereal (Lucid Dreamscape) === */
 /* Used for the soft, flowing gradients in the Ethereal theme background. */
 @keyframes dreamscape-flow {
@@ -375,28 +360,6 @@ html[data-theme="simple"] .transition-transform {
 }
 .animate-float {
   animation: float 6s ease-in-out infinite;
-}
-
-/* === CYBERPUNK THEME ANIMATIONS === */
-/* Beacon blink for building lights */
-@keyframes beacon-blink {
-  0%,
-  100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.3;
-  }
-}
-
-/* Rain fall effect for scan lines */
-@keyframes rain-fall {
-  0% {
-    transform: translateY(0);
-  }
-  100% {
-    transform: translateY(20px);
-  }
 }
 
 /*

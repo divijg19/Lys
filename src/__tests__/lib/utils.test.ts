@@ -3,7 +3,7 @@ import { cn, createPRNG, seedHash } from "@/lib/utils";
 
 /**
  * `createPRNG` / `seedHash` are the basis of SSR/client parity for every procedural visual in the
- * repo: CitySilhouette's alley and skyline, CelestialDebrisField and Starfield all seed from
+ * repo: Night City's alley and skyline, CelestialDebrisField and Starfield all seed from
  * `createPRNG(seedHash(...))`. The whole point of these two functions is that the server and the
  * client compute byte-identical geometry from the same string -- if the algorithm drifts, the
  * server-rendered canvas drawing no longer matches what the client computes, and the visual
@@ -59,7 +59,7 @@ describe("createPRNG", () => {
   });
 
   it("pins the first outputs of a real seed with golden values", () => {
-    // The alley scene in CitySilhouette is drawn from exactly this sequence.
+    // Night City is drawn from exactly this sequence.
     const rng = createPRNG(seedHash("cyberpunk:alley:v1"));
     expect(Array.from({ length: 5 }, () => rng())).toEqual([
       0.24622371746227145, 0.19495427003130317, 0.849012644495815, 0.37427486712113023,

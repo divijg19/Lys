@@ -117,6 +117,51 @@
   }
 
   /* --- Theme 3: Night City Underbelly --- */
+  .night-city-fallback {
+    background: radial-gradient(ellipse at 50% 33%, #352942, #101826 49%, #05070d 80%);
+  }
+
+  .night-city-fallback::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, #101d2b, #080b14 37%, #100b19 70%, #20112c);
+    clip-path: polygon(
+      0 0,
+      12% 0,
+      12% 25%,
+      21% 25%,
+      21% 42%,
+      30% 42%,
+      30% 56%,
+      43% 56%,
+      43% 36%,
+      48% 36%,
+      48% 50%,
+      61% 50%,
+      61% 44%,
+      74% 44%,
+      74% 23%,
+      85% 23%,
+      85% 11%,
+      93% 11%,
+      93% 0,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+
+  [data-theme="cyberpunk"] [data-section="hero"] {
+    background: radial-gradient(ellipse at 30% 50%, #05070dd9, transparent 67%);
+  }
+
+  @media (width < 64rem) {
+    [data-theme="cyberpunk"] [data-section="hero"] {
+      background: radial-gradient(ellipse at 50% 32%, #05070dd9, transparent 72%);
+    }
+  }
+
   [data-theme="cyberpunk"] {
     color-scheme: dark;
     --background: 230 20% 5%;
