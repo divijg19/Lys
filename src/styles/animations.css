@@ -433,3 +433,24 @@ html[data-theme="simple"] .transition-transform {
     animation: none;
   }
 }
+
+/*
+ * Baseline: anything not named in the blocks above still stops for a reduced-motion visitor.
+ *
+ * `!important` is what reaches the rest of the page: arbitrary Tailwind values
+ * (`animate-[rain-fall_...]`) and inline styles such as an `animationDuration` otherwise win the
+ * cascade. The named overrides above stay -- some restore an end state (`.animate-fade-in`'s
+ * opacity), and the shorthand here does not touch opacity.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat inline styles and arbitrary utilities */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: must beat inline styles and arbitrary utilities */
+    transition: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: the preference asks for no smooth scrolling */
+    scroll-behavior: auto !important;
+  }
+}

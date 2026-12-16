@@ -3,6 +3,29 @@ import type { NextConfig } from "next";
 
 const isProd = process.env.NODE_ENV === "production";
 
+/*
+ * Content-Security-Policy, report-only.
+ *
+ * `script-src` and `style-src` still allow inline code: Next emits per-route bootstrap scripts,
+ * next-themes injects its pre-hydration script, the JSON-LD blocks are inline and framer sets
+ * inline styles. Hashes cannot cover per-route bootstrap scripts, and a nonce would need a proxy
+ * layer. Everything else is locked to 'self', which is exactly what a report-only pass is for:
+ * it surfaces an unexpected origin without breaking the page.
+ */
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "worker-src 'self' blob:",
+  "frame-ancestors 'none'",
+  "base-uri 'none'",
+  "object-src 'none'",
+  "form-action 'self'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   // Tailwind runs through its native Turbopack loader rather than PostCSS. Turbopack is the
   // builder here, and Tailwind's own docs recommend this integration for it; Turbopack already
@@ -27,6 +50,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
         ],
       },
       {

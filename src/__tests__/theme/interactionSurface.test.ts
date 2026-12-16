@@ -13,13 +13,7 @@
 
 import { PerspectiveCamera, Vector2 } from "three";
 import { describe, expect, it } from "vitest";
-import {
-  FLOOR_HEIGHT,
-  INTERACTION_DISTANCE,
-  ndcFromClient,
-  pointOnCameraSurface,
-  pointOnFloor,
-} from "@/lib/interactionSurface";
+import { FLOOR_HEIGHT, ndcFromClient, pointOnFloor } from "@/lib/interactionSurface";
 
 /** The scene's camera: at (0, 2, 5), looking horizontally along -z. */
 const camera = (): PerspectiveCamera => {
@@ -27,23 +21,6 @@ const camera = (): PerspectiveCamera => {
   instance.position.set(0, 2, 5);
   instance.updateMatrixWorld(true);
   return instance;
-};
-
-/** Where a point projects to on the screen, in normalised device coordinates. */
-const project = (point: { x: number; y: number; z: number }): Vector2 => {
-  const view = camera();
-  const projected = new Vector2();
-  const vector = new Vector2();
-  void vector;
-  const v = { x: point.x, y: point.y, z: point.z };
-  // Project through the camera by hand, so the test does not depend on three's internals.
-  const m = view.projectionMatrix.clone().multiply(view.matrixWorldInverse);
-  const e = m.elements;
-  const w = e[3] * v.x + e[7] * v.y + e[11] * v.z + e[15];
-  const x = (e[0] * v.x + e[4] * v.y + e[8] * v.z + e[12]) / w;
-  const y = (e[1] * v.x + e[5] * v.y + e[9] * v.z + e[13]) / w;
-  projected.set(x, y);
-  return projected;
 };
 
 describe("ndcFromClient", () => {
@@ -70,42 +47,6 @@ describe("ndcFromClient", () => {
 
     expect(ndc.x).toBeCloseTo(0, 6);
     expect(ndc.y).toBeCloseTo(0, 6);
-  });
-});
-
-describe("pointOnCameraSurface", () => {
-  it("puts the effect exactly under the pointer", () => {
-    // The property that was missing: project the point back and it must land on the pointer.
-    for (const [x, y] of [
-      [0, 0],
-      [-0.8, 0.6],
-      [0.5, -0.7],
-      [1, 1],
-    ]) {
-      const ndc = new Vector2(x, y);
-      const point = pointOnCameraSurface(camera(), ndc);
-      const projected = project(point);
-
-      expect(projected.x).toBeCloseTo(x, 4);
-      expect(projected.y).toBeCloseTo(y, 4);
-    }
-  });
-
-  it("sits in front of the camera", () => {
-    const point = pointOnCameraSurface(camera(), new Vector2(0, 0));
-
-    // The camera looks along -z from (0, 2, 5), so the surface is at z = 5 - distance.
-    expect(point.z).toBeCloseTo(5 - INTERACTION_DISTANCE, 4);
-    expect(point.y).toBeCloseTo(2, 4);
-  });
-
-  it("is farther from the camera for a pointer further from the centre", () => {
-    // The surface is flat and faces the camera, so a point at the edge of the view is further
-    // away than one at the centre. That is what makes it a *surface* and not a billboard.
-    const centre = pointOnCameraSurface(camera(), new Vector2(0, 0));
-    const edge = pointOnCameraSurface(camera(), new Vector2(1, 0));
-
-    expect(centre.distanceTo(camera().position)).toBeLessThan(edge.distanceTo(camera().position));
   });
 });
 

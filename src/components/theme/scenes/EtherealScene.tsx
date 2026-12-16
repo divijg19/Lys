@@ -91,8 +91,8 @@ const SceneContent = ({ motionEnabled }: { motionEnabled: boolean }) => {
   /*
    * One pointer source for the whole scene.
    *
-   * The pointer is placed on a surface that faces the camera, so an effect appears under the
-   * cursor rather than tens of units away on the grazing floor. Moves are projected at most
+   * The pointer is placed on the liquid surface (the scene's floor plane), which is the
+   * geometry the effects disturb. Moves are projected at most
    * once per animation frame and never re-render React; presses spawn effects and hand the plane
    * its impulse through refs.
    */

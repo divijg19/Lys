@@ -21,7 +21,7 @@ export const PORTFOLIOS: readonly Portfolio[] = [
     name: "Lys",
     href: "https://divijganjoo.me/",
     active: true,
-    blurb: "Projects, expertise and contact - this site.",
+    blurb: "The main portfolio: projects, skills and contact.",
   },
   {
     name: "Arcadia",

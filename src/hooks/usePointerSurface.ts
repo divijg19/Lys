@@ -2,10 +2,10 @@
 
 import { useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import { type PerspectiveCamera, Vector3 } from "three";
-import { ndcFromClient, pointOnCameraSurface, pointOnFloor } from "@/lib/interactionSurface";
+import type { PerspectiveCamera, Vector3 } from "three";
+import { ndcFromClient, pointOnFloor } from "@/lib/interactionSurface";
 
-export type PointerSample = { surface: Vector3; floor: Vector3 | null };
+export type PointerSample = { floor: Vector3 | null };
 export type PointerPhase = "move" | "press";
 
 /**
@@ -13,8 +13,8 @@ export type PointerPhase = "move" | "press";
  *
  * The scene is a layer behind the page, so the canvas never receives pointer events (measured:
  * it was the hit target at 0 of 544 sampled points). The listeners therefore live on `window`,
- * and every position is projected through the scene's own camera onto the surface that faces
- * it -- the surface where the effects actually appear under the cursor.
+ * and every position is projected through the scene's own camera onto the liquid surface -- the
+ * plane the effects actually disturb.
  *
  * The returned refs are updated at most once per animation frame for moves, and immediately for
  * presses. Nothing goes through React state: a pointer that re-rendered the scene 60 times a
@@ -29,7 +29,6 @@ export function usePointerSurface({
 }) {
   const camera = useThree((state) => state.camera);
   const gl = useThree((state) => state.gl);
-  const surfaceRef = useRef(new Vector3());
   const floorRef = useRef<Vector3 | null>(null);
   // Whether the pointer is currently over the page; consumers ease effects in and out with it.
   const activeRef = useRef(false);
@@ -48,11 +47,9 @@ export function usePointerSurface({
       const ndc = ndcFromClient(clientX, clientY, rect);
       // The scene's canvas is created with a perspective camera; the store's type is a union.
       const perspective = camera as PerspectiveCamera;
-      const surface = pointOnCameraSurface(perspective, ndc);
       const floor = pointOnFloor(perspective, ndc);
-      surfaceRef.current.copy(surface);
       floorRef.current = floor;
-      return { surface, floor };
+      return { floor };
     };
 
     // Seed at the viewport centre so the plane has a target before the first move.
@@ -101,5 +98,5 @@ export function usePointerSurface({
     };
   }, [camera, enabled, gl]);
 
-  return { surface: surfaceRef, floor: floorRef, active: activeRef };
+  return { floor: floorRef, active: activeRef };
 }

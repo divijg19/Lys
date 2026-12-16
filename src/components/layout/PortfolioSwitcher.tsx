@@ -13,6 +13,7 @@ import { PORTFOLIOS, type Portfolio } from "@/lib/portfolios";
 import { cn } from "@/lib/utils";
 
 const ACTIVE = PORTFOLIOS.find((portfolio) => portfolio.active) ?? PORTFOLIOS[0];
+const OTHER_PORTFOLIOS = PORTFOLIOS.filter((portfolio) => !portfolio.active);
 
 function PortfolioMenuItem({
   portfolio,
@@ -23,32 +24,22 @@ function PortfolioMenuItem({
 }) {
   const { href, onIntent } = usePortfolioDestination(portfolio);
 
+  // Hover and keyboard focus both preview this entry and start the availability probe.
+  const activate = () => {
+    onPreview(portfolio);
+    onIntent();
+  };
+
   return (
     <DropdownMenuItem asChild>
       <a
         href={href}
-        onPointerEnter={() => {
-          onPreview(portfolio);
-          onIntent();
-        }}
-        onFocus={() => {
-          onPreview(portfolio);
-          onIntent();
-        }}
+        onPointerEnter={activate}
+        onFocus={activate}
         onTouchStart={onIntent}
-        aria-current={portfolio.active ? "page" : undefined}
-        className={cn(
-          "flex w-full items-center justify-between gap-4",
-          portfolio.active && "font-semibold text-primary"
-        )}
+        className="block w-full"
       >
-        <span>{portfolio.name}</span>
-        {portfolio.active && (
-          <Check
-            aria-hidden="true"
-            className="h-4 w-4"
-          />
-        )}
+        {portfolio.name}
       </a>
     </DropdownMenuItem>
   );
@@ -76,26 +67,34 @@ export function PortfolioSwitcher() {
         <button
           type="button"
           aria-label="Lys - switch portfolio"
+          aria-current="page"
           className="group flex items-center gap-x-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
           <span className="bg-linear-to-r from-primary to-accent bg-clip-text font-extrabold text-transparent text-xl transition-opacity group-hover:opacity-80">
             Lys
           </span>
+          {/* The wordmark is the Lys entry, so the arrow becomes the current-state check. */}
           <ChevronDown
             aria-hidden="true"
-            className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180"
+            className="h-3.5 w-3.5 text-muted-foreground group-data-[state=open]:hidden"
+          />
+          <Check
+            aria-hidden="true"
+            className="hidden h-3.5 w-3.5 text-primary group-data-[state=open]:block"
           />
         </button>
       </DropdownMenuTrigger>
 
       <DropdownMenuContent
         align="start"
-        sideOffset={16}
-        className="w-[min(26rem,calc(100vw-2rem))] p-0"
+        // The trigger's bottom is 13px above the navbar pill's bottom edge, so anything under
+        // 15px tucks the menu inside the pill. 15 keeps a 2px gap.
+        sideOffset={15}
+        className="w-[26rem] max-w-[calc(100vw-2rem)] p-0"
       >
         <div className="flex">
           <div className="flex w-44 flex-col gap-1 border-border/40 border-r p-2">
-            {PORTFOLIOS.map((portfolio) => (
+            {OTHER_PORTFOLIOS.map((portfolio) => (
               <PortfolioMenuItem
                 key={portfolio.name}
                 portfolio={portfolio}
@@ -148,7 +147,6 @@ function PortfolioLink({ portfolio }: { portfolio: Portfolio }) {
       href={href}
       onFocus={onIntent}
       onTouchStart={onIntent}
-      onClick={onIntent}
       aria-current={portfolio.active ? "page" : undefined}
       className={cn(
         "font-semibold text-lg transition-colors",

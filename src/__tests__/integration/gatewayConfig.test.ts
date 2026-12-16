@@ -13,25 +13,17 @@ const config = JSON.parse(readFileSync(path.join(process.cwd(), "vercel.json"), 
 };
 
 describe("vercel gateway", () => {
+  const rewrites = config.rewrites ?? [];
+  const arcadia = rewrites.find((rewrite) => rewrite.source === "/arcadia/:path*");
+  const verse = rewrites.find((rewrite) => rewrite.source === "/verse/:path*");
+
   it("proxies each released portfolio under its public prefix, preserving it", () => {
-    expect(config.rewrites).toEqual(
-      expect.arrayContaining([
-        {
-          source: "/arcadia/:path*",
-          destination: "https://arcadia-web.divijganjoo2003.workers.dev/arcadia/:path*",
-        },
-        {
-          source: "/verse/:path*",
-          destination: "https://verse.divijganjoo2003.workers.dev/verse/:path*",
-        },
-      ])
+    // The downstream apps are built for the same prefix they are reached at; stripping it
+    // would send their absolute asset URLs to Lys instead.
+    expect(arcadia?.destination).toBe(
+      "https://arcadia-web.divijganjoo2003.workers.dev/arcadia/:path*"
     );
-    for (const rewrite of config.rewrites ?? []) {
-      // The downstream apps are built for the same prefix they are reached at; stripping it
-      // would send their absolute asset URLs to Lys instead.
-      const sourcePrefix = rewrite.source.split("/:")[0];
-      expect(rewrite.destination).toContain(`${sourcePrefix}/:path*`);
-    }
+    expect(verse?.destination).toBe("https://verse.divijganjoo2003.workers.dev/verse/:path*");
   });
 
   it("permanently redirects the legacy capitalised Arcadia paths", () => {

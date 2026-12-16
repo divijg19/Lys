@@ -117,13 +117,8 @@ describe("ethereal scene: the palette reaches the GPU", () => {
 });
 
 describe("ethereal scene: the effect lands under the pointer", () => {
-  it("places the effect on the surface that faces the camera", () => {
-    /*
-     * The effect used to be placed on the scene's floor plane -- tens of units away, seen at a
-     * grazing angle, where the ring came out as a thin pale ellipse in the lower part of the
-     * screen. It was drawn, and invisible.
-     */
-    expect(POINTER).toMatch(/pointOnCameraSurface\(/);
+  it("places the effect on the liquid surface", () => {
+    expect(POINTER).toMatch(/pointOnFloor\(/);
     expect(PLANE).toMatch(/uRipples/);
   });
 

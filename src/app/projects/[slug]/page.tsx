@@ -1,11 +1,11 @@
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { projects } from "#velite";
+import { projectBodies, projects } from "#velite";
 import { GithubIcon as Github } from "@/components/icons/GithubIcon";
 import { MdxContent } from "@/components/layout/MdxContent";
 import { ProjectJsonLd } from "@/components/seo/ProjectJsonLd";
@@ -70,13 +70,11 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
   );
   if (!project) notFound();
 
-  // The body is not in the Velite collection (see velite.config.ts): it is read from the content
-  // file during the static build. `dynamicParams = false` guarantees this never runs at request
-  // time in a deployment that does not carry the source files. Velite's `path` has no extension.
-  const source = readFileSync(
-    path.join(process.cwd(), "src", "content", `${project.path}.mdx`),
-    "utf8"
-  );
+  // Spike: the body comes from the compiled collection instead of the file on disk.
+  const body = projectBodies.find(
+    (entry) => entry.slug.toLowerCase() === project.slug.toLowerCase()
+  )?.body;
+  if (!body) notFound();
 
   return (
     /*
@@ -157,7 +155,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           </div>
         </header>
         <div className="prose prose-lg dark:prose-invert w-full max-w-none">
-          <MdxContent code={source} />
+          <MdxContent code={body} />
         </div>
       </article>
     </div>
