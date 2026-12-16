@@ -121,6 +121,16 @@
     background: radial-gradient(ellipse at 50% 33%, #352942, #101826 49%, #05070d 80%);
   }
 
+  /* Only the live homepage canvas requests an unobstructed last view. */
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-theme="cyberpunk"]:not([data-low-data], [data-reduce-motion])
+      main[data-overlook]::after {
+      content: "";
+      display: block;
+      height: calc(100dvh - 2rem);
+    }
+  }
+
   .night-city-fallback::before {
     content: "";
     position: absolute;
@@ -154,6 +164,10 @@
 
   [data-theme="cyberpunk"] [data-section="hero"] {
     background: radial-gradient(ellipse at 30% 50%, #05070dd9, transparent 67%);
+  }
+
+  [data-theme="cyberpunk"] [data-section="contact"] {
+    background: radial-gradient(ellipse at 24% 42%, #05070dcc, transparent 62%);
   }
 
   @media (width < 64rem) {

@@ -28,12 +28,18 @@ export default function CyberpunkScene() {
   }, []);
   if (mode === "off") return null;
   return (
-    <>
+    <div
+      className="absolute inset-0"
+      data-night-city
+    >
       <World
         path={path}
         frozen={mode === "still"}
       />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(4,7,15,.64),rgba(4,7,15,.36)_60%,rgba(4,7,15,.14))]" />
-    </>
+      <div
+        style={{ opacity: "var(--city-scrim, 1)" }}
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(4,7,15,.64),rgba(4,7,15,.36)_60%,rgba(4,7,15,.14))]"
+      />
+    </div>
   );
 }
