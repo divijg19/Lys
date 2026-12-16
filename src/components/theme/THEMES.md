@@ -10,14 +10,15 @@ Descend through a rainy alley to an overlook. Architecture stays fixed as the ca
 
 Key Effects:
 
-- A seeded skyline, elevated train, service galleries, storefronts and split-crown tower.
+- A seeded harbor skyline with a split-crown landmark, rail traffic and a reflective canal.
+- Residential galleries, suspended cables, industrial service ducts and recessed shops.
 - Local signs, warm interiors, shader rain, steam and distorted street reflections.
 - Fine-pointer parallax, hover/focus lighting and a contact confirmation pulse.
 
 Design Principles:
 
 - Cyan and rose light over blue-black buildings, with quieter areas behind copy.
-- Keep a level horizon and let buildings and weather reveal depth.
+- Lift the gaze past Contact and ease the text shading away as the harbor opens up.
 
 ---
 

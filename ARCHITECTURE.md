@@ -36,10 +36,16 @@ to a finite 106 m route. Update the stops when reordering `src/app/page.tsx`.
 Native scroll moves the camera from the upper floors under a railway to a
 street and terrace. Project lists travel a shorter stretch; articles hold
 a fixed view. Layout changes remeasure the stops outside the frame loop.
+The live homepage canvas sets `data-overlook` on `main` for a final clear
+viewport after Contact. Context loss, reduced motion, low data and unmounting
+remove that scroll range. `bun run test:e2e:cyberpunk` exercises the layout
+at four viewport sizes against a running server (`BASE_URL` or localhost:3000).
 
-`city.ts` seeds the buildings, bridge, service platforms, signs and skyline.
-`World.tsx` draws instanced boxes, a sky, pavement, light halos and rain
-in one demand-driven canvas. `shaders.ts` shares the nearby sign positions
+`city.ts` seeds the alley and harbor independently. `World.tsx` draws near
+architecture before the skyline, canal and sky so opaque surfaces can reject
+hidden fragments. Halos and rain share the same demand-driven canvas. The
+harbor shader uses distance-filtered windows and a separate material for the
+crown. `shaders.ts` shares the nearby sign positions
 between wall lighting and rough pavement reflections, without a mirror pass.
 Project hover/focus changes the lighting, skill previews pulse the service
 strips and a successful contact submission lights the terrace rail.

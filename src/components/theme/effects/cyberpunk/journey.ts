@@ -1,7 +1,12 @@
-// The seven stops correspond to the direct sections in HomePage. Contacts can
-// start below the maximum scroll offset, so reserve the last stretch for arrival.
-const stops = [0, 0.13, 0.25, 0.45, 0.65, 0.84, 0.92, 1];
+// Seven homepage sections, then the end of the scenic scroll range.
+const contact = 0.92;
+const stops = [0, 0.13, 0.25, 0.45, 0.65, 0.84, contact, 1];
 export const distance = 106;
+
+export function reveal(t: number) {
+  const f = Math.max(0, Math.min(1, (t - contact) / (1 - contact)));
+  return f * f * (3 - 2 * f);
+}
 
 export function journey(path: string, tops: number[], height: number, viewport: number) {
   const end = Math.max(1, height - viewport);
@@ -12,7 +17,7 @@ export function journey(path: string, tops: number[], height: number, viewport: 
     }
   }
   anchors.push(end);
-  // Keep the map strictly increasing even for a very tall viewport.
+  // Fall back to linear travel if sections overlap in a very tall viewport.
   const usable = anchors.every((v, i) => !i || v > anchors[i - 1]);
   return (scroll: number) => {
     const y = Math.max(0, Math.min(end, scroll));
@@ -37,10 +42,11 @@ export function advance(current: number, target: number, seconds: number) {
 // downhill on approach; keep the horizon level through the lower district.
 export function pose(t: number) {
   const u = Math.min(1, t / 0.53);
+  const vista = reveal(t);
   return {
     x: 0.8 * Math.sin(3 * Math.PI * t) - 0.35 * Math.sin(5 * Math.PI * t),
-    y: 1.75 + 19 * (1 - u * u * (3 - 2 * u)),
+    y: 1.75 + 19 * (1 - u * u * (3 - 2 * u)) + vista * 0.85,
     z: -distance * t,
-    pitch: -0.055 - 0.22 * Math.sin(Math.PI * u) - 0.08 * (1 - u),
+    pitch: -0.055 - 0.22 * Math.sin(Math.PI * u) - 0.08 * (1 - u) + vista * 0.119,
   };
 }

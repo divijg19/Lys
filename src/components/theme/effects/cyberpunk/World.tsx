@@ -3,12 +3,12 @@
 import "../../scenes/installThreeConsole";
 import { useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { AdditiveBlending, Color, type InstancedMesh, Matrix4, Vector4 } from "three";
+import { AdditiveBlending, Color, type InstancedMesh, Matrix4, Vector2, Vector4 } from "three";
 import { isScrollLocked } from "@/lib/scrollLock";
 import { createPRNG, seedHash } from "@/lib/utils";
 import { SceneCanvas } from "../../SceneCanvas";
 import { buildCity, lamps, lampX } from "./city";
-import { advance, journey, pose } from "./journey";
+import { advance, journey, pose, reveal } from "./journey";
 import { adaptiveQuality, initialQuality, quality } from "./quality";
 import * as shader from "./shaders";
 
@@ -18,6 +18,8 @@ function lighting() {
   return {
     // Fiber copies uniform wrappers; mutate the shared vector, not the wrappers.
     signals: { value: new Vector4(0, 0, 1, 1) },
+    // Quality tier and the station of the project-linked sign.
+    district: { value: new Vector2(initialQuality, 0) },
     accent: { value: new Color() },
     sources: { value: Array.from({ length: 4 }, () => new Vector4()) },
   };
@@ -39,14 +41,30 @@ function buildHalos() {
   for (const at of [50, 58, 66, 88]) {
     data.push(at % 4 ? 3.7 : -3.7, 1.4, -at, 3.6, 4, 1, 0, at, 1);
   }
+  // Soft additive light at the observation deck and on the waterfront.
+  data.push(-9, 21, -199, 38, 9, 1, 2, 199, 2);
+  for (const x of [-14.8, -3.2]) {
+    data.push(x, x < -9 ? 43 : 38, -201, 13, 8, 1, 2, 201, 2);
+  }
+  data.push(-28, -5, -140, 60, 18, 1, 0, 140, 2);
+  data.push(32, -2, -142, 54, 23, 1, 1, 142, 2);
+  data.push(0, -8, -150, 45, 5, 1, 2, 150, 2);
   return new Float32Array(data);
 }
 
 // All repeated volumes share a box and all halos share a plane. Only the
 // instance transforms and three material parameters differ between objects.
-function Batch({ halo = false, uniforms }: { halo?: boolean; uniforms: Lights }) {
+function Batch({
+  layer = "street",
+  uniforms,
+}: {
+  layer?: "street" | "skyline" | "halo";
+  uniforms: Lights;
+}) {
+  const halo = layer === "halo";
+  const skyline = layer === "skyline";
   const mesh = useRef<InstancedMesh>(null);
-  const data = useMemo(() => (halo ? buildHalos() : buildCity()), [halo]);
+  const data = useMemo(() => (halo ? buildHalos() : buildCity(skyline)), [halo, skyline]);
   const count = data.length / 9;
   const styles = useMemo(() => {
     const result = new Float32Array(count * 3);
@@ -69,6 +87,7 @@ function Batch({ halo = false, uniforms }: { halo?: boolean; uniforms: Lights })
   return (
     <instancedMesh
       ref={mesh}
+      renderOrder={skyline ? 1 : 0}
       args={[undefined, undefined, count]}
       frustumCulled={false}
     >
@@ -91,7 +110,7 @@ function Batch({ halo = false, uniforms }: { halo?: boolean; uniforms: Lights })
         <shaderMaterial
           uniforms={uniforms}
           vertexShader={shader.facadeVertex}
-          fragmentShader={shader.facadeFragment}
+          fragmentShader={skyline ? shader.skylineFragment : shader.facadeFragment}
         />
       )}
     </instancedMesh>
@@ -130,17 +149,23 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
   const invalidate = useThree((s) => s.invalidate);
   const canvas = useThree((s) => s.gl.domElement);
   const accent = useMemo(() => new Color(), []);
-  const motion = useRef({ t: 0, target: 0, look: 0, x: 0, project: 0 });
+  const motion = useRef({ t: 0, target: 0, look: 0, x: 0, tilt: 0, y: 0, project: 0 });
+  const backdrop = useRef<HTMLElement | null>(null);
   const idle = useRef<number | undefined>(undefined);
   const sample = useMemo(adaptiveQuality, []);
   const budget = useRef({ active: false, level: initialQuality, idle: 75, width: 0, height: 0 });
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const layer = canvas.closest<HTMLElement>("[data-night-city]");
+    backdrop.current = layer;
+    const home = path === "/" && !frozen ? document.querySelector("main") : null;
+    if (!canvas.style.visibility) home?.setAttribute("data-overlook", "");
     const events = new AbortController();
     const options = { signal: events.signal };
     canvas.addEventListener(
       "webglcontextlost",
       () => {
         canvas.style.visibility = "hidden";
+        home?.removeAttribute("data-overlook");
       },
       options
     );
@@ -148,12 +173,17 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
       "webglcontextrestored",
       () => {
         canvas.style.visibility = "";
+        home?.setAttribute("data-overlook", "");
         invalidate();
       },
       options
     );
-    return () => events.abort();
-  }, [canvas, invalidate]);
+    return () => {
+      events.abort();
+      layer?.style.removeProperty("--city-scrim");
+      home?.removeAttribute("data-overlook");
+    };
+  }, [canvas, invalidate, path, frozen]);
   useLayoutEffect(() => {
     const m = motion.current;
     budget.current.width = 0;
@@ -176,8 +206,8 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
       scroll();
     }
     measure();
-    m.t = m.target = frozen ? (path.startsWith("/projects") ? 0.7 : 0) : m.target;
-    m.x = m.look = m.project = signals.y = 0;
+    m.t = m.target = frozen ? (path.startsWith("/projects") ? 0.7 : 1) : m.target;
+    m.x = m.look = m.y = m.tilt = m.project = signals.y = 0;
     signals.w = signals.z = 1;
     if (frozen) return;
     const observer = new ResizeObserver(measure);
@@ -188,7 +218,7 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
     window.addEventListener("scroll", scroll, options);
     window.addEventListener("resize", measure, options);
     const resume = () => {
-      m.look = 0;
+      m.look = m.tilt = 0;
       budget.current.active = false;
       if (!document.hidden) invalidate();
     };
@@ -200,10 +230,9 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
       "pointermove",
       (e) => {
         if (!fine.matches || e.pointerType !== "mouse") return;
-        m.look =
-          e.target instanceof Element && e.target.closest("form,nav,[role=dialog]")
-            ? 0
-            : (e.clientX / window.innerWidth - 0.5) * 0.045;
+        const blocked = e.target instanceof Element && e.target.closest("form,nav,[role=dialog]");
+        m.look = blocked ? 0 : (e.clientX / window.innerWidth - 0.5) * 0.045;
+        m.tilt = blocked ? 0 : (0.5 - e.clientY / window.innerHeight) * 0.033;
         invalidate();
       },
       options
@@ -211,7 +240,7 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
     document.documentElement.addEventListener(
       "pointerleave",
       () => {
-        m.look = m.project = 0;
+        m.look = m.tilt = m.project = 0;
         invalidate();
       },
       options
@@ -226,7 +255,12 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
         ?.closest("article")
         ?.querySelector<HTMLAnchorElement>('a[href^="/projects/"]');
       m.project = link ? 1 : 0;
-      if (link) accent.setHSL(0.48 + (seedHash(link.pathname) % 430) / 1000, 0.93, 0.68);
+      if (link) {
+        accent.setHSL(0.48 + (seedHash(link.pathname) % 430) / 1000, 0.93, 0.68);
+        const station = -pose(m.target).z + 6;
+        uniforms.district.value.y =
+          lamps.find((l) => l.at > station)?.at ?? lamps[lamps.length - 1].at;
+      }
       invalidate();
     }
     window.addEventListener("focusin", highlight, options);
@@ -244,7 +278,7 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
       observer.disconnect();
       lock.disconnect();
     };
-  }, [path, frozen, invalidate, signals, accent]);
+  }, [path, frozen, invalidate, signals, accent, uniforms]);
 
   useEffect(
     () => () => {
@@ -265,6 +299,7 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
     idle.current = undefined;
     if (b.level !== level || b.width !== size.width || b.height !== size.height) {
       const q = quality(level, size.width, size.height, window.devicePixelRatio);
+      uniforms.district.value.x = level;
       if (viewport.dpr !== q.dpr) setDpr(q.dpr);
       if (rain.current) rain.current.count = q.drops;
       Object.assign(b, { level, idle: q.idle, width: size.width, height: size.height });
@@ -274,9 +309,15 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
     const delta = Math.min(0.12, dt);
     m.t = advance(m.t, m.target, delta);
     m.x = advance(m.x, m.look, delta);
+    const vista = path === "/" && !frozen ? reveal(m.t) : 0;
+    m.y = advance(m.y, m.tilt * vista, delta);
+    const opacity = String(1 - 0.92 * vista ** 3);
+    const layer = backdrop.current;
+    if (layer && layer.style.getPropertyValue("--city-scrim") !== opacity)
+      layer.style.setProperty("--city-scrim", opacity);
     const p = pose(m.t);
     camera.position.set(p.x, p.y, p.z);
-    camera.rotation.set(p.pitch, -m.x, 0, "YXZ");
+    camera.rotation.set(p.pitch + m.y, -m.x * (1 + vista), 0, "YXZ");
     const start = Math.min(
       lamps.length - 4,
       lamps.findIndex((l) => l.at >= -p.z)
@@ -295,6 +336,7 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
     if (
       m.t !== m.target ||
       m.x !== m.look ||
+      m.y !== m.tilt * vista ||
       Math.abs(m.project - signals.y) > 0.01 ||
       signals.w < 1 ||
       signals.z < 1
@@ -323,7 +365,7 @@ export default function World(view: View) {
       />
       <mesh
         frustumCulled={false}
-        renderOrder={1}
+        renderOrder={3}
       >
         <planeGeometry args={[2, 2]} />
         <shaderMaterial
@@ -334,6 +376,22 @@ export default function World(view: View) {
         />
       </mesh>
       <Batch uniforms={uniforms} />
+      <Batch
+        layer="skyline"
+        uniforms={uniforms}
+      />
+      <mesh
+        renderOrder={2}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, -26, -182]}
+      >
+        <planeGeometry args={[240, 144]} />
+        <shaderMaterial
+          uniforms={uniforms}
+          vertexShader={shader.streetVertex}
+          fragmentShader={shader.waterFragment}
+        />
+      </mesh>
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0, -55.5]}
@@ -346,7 +404,7 @@ export default function World(view: View) {
         />
       </mesh>
       <Batch
-        halo
+        layer="halo"
         uniforms={uniforms}
       />
       {!view.frozen && (

@@ -1,9 +1,32 @@
 import { describe, expect, it } from "vitest";
 import { bridge, buildCity } from "@/components/theme/effects/cyberpunk/city";
-import { advance, distance, journey, pose } from "@/components/theme/effects/cyberpunk/journey";
+import {
+  advance,
+  distance,
+  journey,
+  pose,
+  reveal,
+} from "@/components/theme/effects/cyberpunk/journey";
 import { adaptiveQuality, quality } from "@/components/theme/effects/cyberpunk/quality";
 
 describe("Night City", () => {
+  it("holds the view through Contact and clears the terrace rail at the end", () => {
+    const page = journey("/", [48, 768, 1510, 2788, 5308, 6130, 6342], 7732, 800);
+    expect(reveal(page(5900))).toBe(0);
+    const end = pose(page(6932));
+    expect(end.pitch).toBeGreaterThan(0);
+    expect(end.y).toBeCloseTo(2.6);
+    expect(reveal(page(6932))).toBeCloseTo(1);
+    expect(page(6342)).toBeGreaterThan(page(5900));
+  });
+  it("keeps the harbor beyond the terrace, finite and within the geometry budget", () => {
+    const harbor = buildCity(true);
+    expect(harbor.every(Number.isFinite)).toBe(true);
+    expect(((harbor.length + buildCity().length) / 9) * 12).toBeLessThan(27000);
+    for (let i = 0; i < harbor.length; i += 9) {
+      expect(-harbor[i + 2] - harbor[i + 5] / 2).toBeGreaterThan(distance);
+    }
+  });
   it("bounds fill rate and resists oscillation after a slow stretch", () => {
     const sample = adaptiveQuality();
     expect(sample(0.1)).toBe(2);
