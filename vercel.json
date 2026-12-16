@@ -27,6 +27,10 @@
       "destination": "https://arcadia-web.divijganjoo2003.workers.dev/arcadia/:path*"
     },
     {
+      "source": "/verse",
+      "destination": "https://verse.divijganjoo2003.workers.dev/verse"
+    },
+    {
       "source": "/verse/:path*",
       "destination": "https://verse.divijganjoo2003.workers.dev/verse/:path*"
     }
@@ -34,11 +38,21 @@
   "headers": [
     {
       "source": "/arcadia/:path*",
-      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "1" }]
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "0"
+        }
+      ]
     },
     {
       "source": "/verse/:path*",
-      "headers": [{ "key": "x-vercel-enable-rewrite-caching", "value": "1" }]
+      "headers": [
+        {
+          "key": "x-vercel-enable-rewrite-caching",
+          "value": "0"
+        }
+      ]
     }
   ]
 }
