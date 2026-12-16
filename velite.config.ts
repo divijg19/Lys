@@ -1,6 +1,8 @@
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 import readingTime from "reading-time";
+import rehypeAutolinkHeadings from "rehype-autolink-headings";
+import rehypeSlug from "rehype-slug";
 import { defineCollection, defineConfig, s } from "velite";
 
 // --- Reusable Schemas ---
@@ -90,6 +92,28 @@ const projects = defineCollection({
     }),
 });
 
+/*
+ * The MDX bodies, compiled by Velite itself.
+ *
+ * A separate collection so the compiled code stays out of the `projects` data that client
+ * components import. Only the project detail page reads this one.
+ */
+const projectBodies = defineCollection({
+  name: "ProjectBody",
+  pattern: "projects/**/*.mdx",
+  schema: s
+    .object({
+      path: s.path(),
+      body: s.mdx({
+        rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings],
+      }),
+    })
+    .transform((data) => ({
+      slug: data.path.replace(/^projects\//, ""),
+      body: data.body,
+    })),
+});
+
 // --- Singleton Collections ---
 
 const bio = defineCollection({
@@ -154,6 +178,7 @@ export default defineConfig({
   root: "src/content",
   collections: {
     projects,
+    projectBodies,
     bio,
     resume,
     expertise,

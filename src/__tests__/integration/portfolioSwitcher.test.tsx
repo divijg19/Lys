@@ -68,9 +68,11 @@ describe("portfolio data", () => {
 });
 
 describe("desktop switcher", () => {
-  it("is a labelled trigger beside the wordmark", () => {
+  it("is a labelled trigger beside the wordmark that exposes the current portfolio", () => {
     render(<PortfolioSwitcher />);
-    expect(screen.getByRole("button", { name: /switch portfolio/i })).toBeInTheDocument();
+    const trigger = screen.getByRole("button", { name: /switch portfolio/i });
+    expect(trigger).toBeInTheDocument();
+    expect(trigger).toHaveAttribute("aria-current", "page");
   });
 
   it("opens a two-column menu and previews the hovered portfolio", async () => {
@@ -80,6 +82,11 @@ describe("desktop switcher", () => {
       ctrlKey: false,
       pointerType: "mouse",
     });
+
+    // The wordmark is the Lys entry, so the list holds only the other portfolios.
+    expect(screen.queryByRole("menuitem", { name: /^lys/i })).not.toBeInTheDocument();
+    // The preview starts on Lys.
+    expect(screen.getByText(/projects, skills and contact/i)).toBeInTheDocument();
 
     const arcadia = await screen.findByRole("menuitem", { name: /arcadia/i });
     fireEvent.pointerEnter(arcadia);
@@ -111,10 +118,8 @@ describe("the mobile switcher inside the overlay", () => {
     fireEvent.focus(link);
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
-    expect(fetchMock).toHaveBeenCalledWith(
-      "https://divijganjoo.me/arcadia",
-      expect.objectContaining({ method: "HEAD" })
-    );
+    // Probed on the current origin so preview deployments can fall back too.
+    expect(fetchMock).toHaveBeenCalledWith("/arcadia", expect.objectContaining({ method: "HEAD" }));
     expect(link).toHaveAttribute("href", "https://divijganjoo.me/arcadia");
   });
 

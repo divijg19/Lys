@@ -1,9 +1,7 @@
 // src/components/layout/MdxContent.tsx
 
-import { MDXRemote } from "next-mdx-remote/rsc";
-import rehypeAutolinkHeadings from "rehype-autolink-headings";
-import rehypeSlug from "rehype-slug";
-import remarkGfm from "remark-gfm";
+import { run } from "@mdx-js/mdx";
+import * as runtime from "react/jsx-runtime";
 
 // You can define custom components to be used inside your MDX files.
 // This allows you to style standard HTML elements or create custom interactive components.
@@ -129,29 +127,23 @@ const components = {
 };
 
 interface MdxProps {
-  /** Raw MDX source, read from the project's content file at build time. */
+  /** MDX compiled by Velite (`s.mdx()`), as a function body. */
   code: string;
 }
 
 /**
- * A server-side component for rendering MDX content.
+ * Renders a project's MDX.
  *
- * It compiles the raw MDX with `next-mdx-remote` at build time (every page that uses it is static),
- * so tables, task lists and autolinks need `remark-gfm`, and heading anchors need the rehype pair.
+ * Velite compiles the content during the content build (with `rehype-slug` and
+ * `rehype-autolink-headings` configured there), so this only evaluates the function body with
+ * the JSX runtime and renders it with the component map below. It runs on the server, at build
+ * time: every page that uses it is static.
  */
-export function MdxContent({ code }: MdxProps) {
+export async function MdxContent({ code }: MdxProps) {
+  const { default: Content } = await run(code, { ...runtime, baseUrl: import.meta.url });
   return (
     <div className="prose dark:prose-invert max-w-none">
-      <MDXRemote
-        source={code}
-        components={components}
-        options={{
-          mdxOptions: {
-            remarkPlugins: [remarkGfm],
-            rehypePlugins: [rehypeSlug, rehypeAutolinkHeadings],
-          },
-        }}
-      />
+      <Content components={components} />
     </div>
   );
 }

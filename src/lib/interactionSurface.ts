@@ -2,27 +2,15 @@
  * @file: src/lib/interactionSurface.ts
  * @description: Where a pointer lands in the ethereal scene.
  *
- * ## Why this is not the floor
+ * The effects live on the liquid surface -- the scene's floor plane -- because that is the
+ * geometry they disturb. Intersecting the pointer's ray with the floor gives the point in world
+ * space; the plane's shader then works in its own local space (see FlowingPlane).
  *
- * The ethereal scene is a background: a receding floor plane at `y = -3`, seen by a camera that
- * sits at `y = 2` and looks horizontally along `-z`. Intersecting a click with that floor puts
- * the effect tens of units away, at a grazing angle, where the plane is nearly edge-on. A ripple
- * there was drawn as a thin, pale ellipse about a hundred pixels wide and twenty tall, in the
- * lower part of the screen -- never where the click was, and never visible enough to read.
- *
- * So the effects are placed on a surface that faces the camera instead. The click's normalised
- * device coordinates land on it directly, which means the effect appears *under the cursor*,
- * at a size that can be chosen in screen terms rather than in world terms.
- *
- * The floor keeps its own role: the click is also intersected with it, and that point drives
- * the concentric wave in the floor's shader. The wave is the echo spreading away; the ring at
- * the cursor is the echo itself.
+ * The earlier camera-facing billboard is gone: it put rings in front of the liquid instead of
+ * in it, and nothing consumed it any more.
  */
 
 import { type PerspectiveCamera, Vector2, Vector3 } from "three";
-
-/** How far in front of the camera the interaction surface sits, in world units. */
-export const INTERACTION_DISTANCE = 8;
 
 /** The height of the floor plane the scene's waves are drawn on. */
 export const FLOOR_HEIGHT = -3;
@@ -50,32 +38,6 @@ export function ndcFromClient(
 }
 
 /**
- * The point on a surface that faces the camera, at the given normalised device coordinates.
- *
- * The surface is placed `distance` units in front of the camera and is sized to fill the view
- * at that distance, so a point on it lands exactly under the pointer.
- */
-export function pointOnCameraSurface(
-  camera: PerspectiveCamera,
-  ndc: Vector2,
-  distance: number = INTERACTION_DISTANCE
-): Vector3 {
-  const forward = new Vector3();
-  camera.getWorldDirection(forward);
-  const up = camera.up.clone().normalize();
-  const right = new Vector3().crossVectors(forward, up).normalize();
-
-  const halfHeight = distance * Math.tan((camera.fov * Math.PI) / 360);
-  const halfWidth = halfHeight * camera.aspect;
-
-  return camera.position
-    .clone()
-    .addScaledVector(forward, distance)
-    .addScaledVector(right, ndc.x * halfWidth)
-    .addScaledVector(up, ndc.y * halfHeight);
-}
-
-/**
  * The point where the pointer's ray meets the floor plane, for the wave that spreads away.
  *
  * Returns `null` when the ray never reaches the floor -- a click above the horizon points
@@ -86,25 +48,30 @@ export function pointOnCameraSurface(
  * any click near the top of the page: the wave appeared as far from the click as the field
  * allows, which is not what "the click made a wave here" should mean.
  */
+// Scratch vectors: this runs for every pointer move, and the scene is single-threaded.
+const forward = new Vector3();
+const right = new Vector3();
+const trueUp = new Vector3();
+const direction = new Vector3();
+const UP = new Vector3(0, 1, 0);
+
 export function pointOnFloor(
   camera: PerspectiveCamera,
   ndc: Vector2,
   floorHeight: number = FLOOR_HEIGHT,
   extent: number = FLOOR_EXTENT
 ): Vector3 | null {
-  const forward = new Vector3();
   camera.getWorldDirection(forward);
 
   // Build the ray through the pointer. The camera's own axes give the basis.
-  const up = new Vector3(0, 1, 0);
-  const right = new Vector3().crossVectors(forward, up).normalize();
-  const trueUp = new Vector3().crossVectors(right, forward).normalize();
+  right.crossVectors(forward, UP).normalize();
+  trueUp.crossVectors(right, forward).normalize();
 
   const halfHeight = Math.tan((camera.fov * Math.PI) / 360);
   const halfWidth = halfHeight * camera.aspect;
 
-  const direction = forward
-    .clone()
+  direction
+    .copy(forward)
     .addScaledVector(right, ndc.x * halfWidth)
     .addScaledVector(trueUp, ndc.y * halfHeight)
     .normalize();

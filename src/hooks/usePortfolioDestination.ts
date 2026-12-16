@@ -61,8 +61,10 @@ function writeCached(href: string, value: Availability) {
  * Anything else counts as reachable, including a 405 from a server that does not answer HEAD:
  * the point is to avoid a fallback for a route that exists.
  */
+const UNAVAILABLE_STATUSES = new Set([404, 500, 502, 503, 504]);
+
 function isUnavailable(status: number): boolean {
-  return status === 404 || status === 500 || status === 502 || status === 503 || status === 504;
+  return UNAVAILABLE_STATUSES.has(status);
 }
 
 export function usePortfolioDestination(portfolio: Portfolio): {
@@ -85,7 +87,17 @@ export function usePortfolioDestination(portfolio: Portfolio): {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), PROBE_TIMEOUT_MS);
 
-    fetch(portfolio.href, {
+    /*
+     * Probe the same route on the current origin, not the canonical one.
+     *
+     * On a preview deployment the canonical host is cross-origin: the HEAD gets an opaque
+     * response with status 0, which counts as reachable, so the fallback could never engage.
+     * The path is identical in production, and navigation still uses the absolute href.
+     */
+    const canonical = new URL(portfolio.href);
+    const probeTarget = canonical.pathname + canonical.search;
+
+    fetch(probeTarget, {
       method: "HEAD",
       signal: controller.signal,
       cache: "no-store",
