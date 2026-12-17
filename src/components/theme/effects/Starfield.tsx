@@ -77,22 +77,7 @@ export function Starfield({
   const ref = useRef<ThreePoints>(null);
 
   // --- DEFINITIVE FIX: Replace `random.inSphere` with a mathematically stable method. ---
-  const [sphere] = useState(() => {
-    const rng = createPRNG(seedHash(`starfield:${count}:${radius}`));
-    const points = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const u = rng();
-      const v = rng();
-      const theta = 2 * Math.PI * u;
-      const phi = Math.acos(2 * v - 1);
-      const r = radius * Math.cbrt(rng());
-      const x = r * Math.sin(phi) * Math.cos(theta);
-      const y = r * Math.sin(phi) * Math.sin(theta);
-      const z = r * Math.cos(phi);
-      points.set([x, y, z], i * 3);
-    }
-    return points;
-  });
+  const [sphere] = useState(() => seedStars(count, radius));
 
   // Animate the starfield using the configurable speed and rotation factors.
   useFrame((_state, delta) => {
@@ -127,4 +112,21 @@ export function Starfield({
       </points>
     </group>
   );
+}
+
+export function seedStars(count: number, radius: number) {
+  const rng = createPRNG(seedHash(`starfield:${count}:${radius}`));
+  const points = new Float32Array(count * 3);
+  for (let i = 0; i < count; i++) {
+    const u = rng();
+    const v = rng();
+    const theta = 2 * Math.PI * u;
+    const phi = Math.acos(2 * v - 1);
+    const r = radius * Math.cbrt(rng());
+    const x = r * Math.sin(phi) * Math.cos(theta);
+    const y = r * Math.sin(phi) * Math.sin(theta);
+    const z = r * Math.cos(phi);
+    points.set([x, y, z], i * 3);
+  }
+  return points;
 }

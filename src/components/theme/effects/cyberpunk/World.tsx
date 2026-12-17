@@ -3,21 +3,29 @@
 import "../../scenes/installThreeConsole";
 import { useFrame, useThree } from "@react-three/fiber";
 import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "react";
-import { AdditiveBlending, Color, type InstancedMesh, Matrix4, Vector2, Vector4 } from "three";
+import {
+  AdditiveBlending,
+  Color,
+  type InstancedMesh,
+  Matrix4,
+  Texture,
+  Vector2,
+  Vector4,
+} from "three";
 import { isScrollLocked } from "@/lib/scrollLock";
 import { createPRNG, seedHash } from "@/lib/utils";
 import { adaptiveQuality, initialQuality, quality } from "../../quality";
 import { SceneCanvas } from "../../SceneCanvas";
 import { buildCity, displays, lamps, lampX } from "./city";
 import { advance, journey, pose, reveal } from "./journey";
+import { walkFragment, walkVertex } from "./pedestrians";
 import * as shader from "./shaders";
-import { advertisingAtlas } from "./signage";
 
 type View = { path: string; frozen: boolean };
 
 function lighting() {
   return {
-    ads: { value: advertisingAtlas() },
+    ads: { value: new Texture() },
     // Fiber copies uniform wrappers; mutate the shared vector, not the wrappers.
     signals: { value: new Vector4(0, 0, 1, 1) },
     // Quality tier and the station of the project-linked sign.
@@ -152,6 +160,20 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
   const signals = uniforms.signals.value;
   const invalidate = useThree((s) => s.invalidate);
   const canvas = useThree((s) => s.gl.domElement);
+  useEffect(() => {
+    const atlas = uniforms.ads.value;
+    const image = new Image();
+    image.onload = () => {
+      atlas.image = image;
+      atlas.needsUpdate = true;
+      invalidate();
+    };
+    image.src = "/assets/images/night-signs.png";
+    return () => {
+      image.onload = null;
+      atlas.dispose();
+    };
+  }, [uniforms, invalidate]);
   const accent = useMemo(() => new Color(), []);
   const motion = useRef({ t: 0, target: 0, look: 0, x: 0, tilt: 0, y: 0, project: 0 });
   const backdrop = useRef<HTMLElement | null>(null);
@@ -331,7 +353,7 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
 
 export default function World(view: View) {
   const uniforms = useMemo(lighting, []);
-  useEffect(() => () => uniforms.ads.value?.dispose(), [uniforms]);
+
   const rain = useRef<InstancedMesh>(null);
   return (
     <SceneCanvas
@@ -389,6 +411,21 @@ export default function World(view: View) {
         layer="halo"
         uniforms={uniforms}
       />
+      {!view.frozen && (
+        <instancedMesh
+          frustumCulled={false}
+          args={[undefined, undefined, 48]}
+        >
+          <planeGeometry />
+          <shaderMaterial
+            transparent
+            depthWrite={false}
+            uniforms={uniforms}
+            vertexShader={walkVertex}
+            fragmentShader={walkFragment}
+          />
+        </instancedMesh>
+      )}
       {!view.frozen && (
         <Rain
           uniforms={uniforms}

@@ -1,5 +1,4 @@
 import { createPRNG, seedHash } from "@/lib/utils";
-import { distance } from "./journey";
 
 // All dimensions in metres. Positive station numbers run down the street (-Z).
 // Material codes are consumed by the building shader.
@@ -18,37 +17,36 @@ export const surface = {
   cable: 11,
   grille: 12,
   advert: 13,
+  mural: 14,
 } as const;
 export const bridge = 39;
 export const lamps = [
-  { at: 5, side: -1, bottom: 16, hue: 0 },
-  { at: 17, side: 1, bottom: 13, hue: 1 },
-  { at: 28, side: -1, bottom: 9, hue: 2 },
-  { at: 48, side: 1, bottom: 3, hue: 0 },
-  { at: 59, side: -1, bottom: 2, hue: 2 },
-  { at: 71, side: 1, bottom: 1.8, hue: 1 },
-  { at: 78, side: -1, bottom: 1.5, hue: 0 },
-  { at: 84, side: 1, bottom: 2, hue: 2 },
-  { at: 91, side: -1, bottom: 2, hue: 1 },
-  { at: 98, side: 1, bottom: 2.3, hue: 0 },
+  { at: 5, side: -1, bottom: 16, hue: 0, prefix: 3 },
+  { at: 17, side: 1, bottom: 13, hue: 1, prefix: 1 },
+  { at: 28, side: -1, bottom: 9, hue: 2, prefix: 6 },
+  { at: 48, side: 1, bottom: 3, hue: 0, prefix: 5 },
+  { at: 59, side: -1, bottom: 2, hue: 2, prefix: 4 },
+  { at: 71, side: 1, bottom: 1.8, hue: 1, prefix: 2 },
+  { at: 78, side: -1, bottom: 1.5, hue: 0, prefix: 3 },
+  { at: 84, side: 1, bottom: 2, hue: 2, prefix: 7 },
+  { at: 91, side: -1, bottom: 2, hue: 1, prefix: 5 },
 ];
 export const lampX = 4.1;
 
-// x, sill, station, width, height, campaign. Leave the crown and canal clear.
+// Keep English columns intact. Pair only compatible Japanese
+// prefixes and endings, e.g. 夜間 + 診療 / 営業, 地下 + 通路 / 市場.
+const endings = [[0, 4], [1, 2], [2, 1], [3], [4, 0], [5], [6, 0], [7]];
+function lightbox(at: number, prefix: number) {
+  const choices = endings[prefix];
+  return prefix * 8 + choices[seedHash(`sign:${at}`) % choices.length];
+}
+
+// Projecting boards are reserved for landmarks and the station entrance.
 export const displays = [
-  [-4.7, 18, 12, 4.9, 2, 0],
-  [4.8, 9, 25, 4.7, 2, 1],
+  [-4.7, 18, 12, 4.5, 1.65, 0],
   [0, 9, 36.2, 7, 1.4, 2],
-  [-4.9, 4.6, 52, 4.1, 1.65, 3],
-  [4.8, 3.8, 62, 4.6, 2, 1],
-  [-4.6, 4.3, 69, 4.8, 2, 0],
-  [4.8, 5.9, 76, 4.9, 1.9, 3],
-  [-4.7, 3.9, 83, 4.7, 1.8, 1],
-  [4.6, 4.1, 94, 4.5, 1.8, 2],
-  [-26, 4, 156, 12, 5, 0],
-  [21, 8, 154, 11, 5, 1],
-  [10.5, 0, 164, 7, 2.4, 2],
-  [-15, -5, 135, 7, 3, 3],
+  [4.8, 3.8, 62, 3.8, 1.35, 1],
+  [-4.6, 4.3, 69, 4.1, 1.5, 0],
 ];
 
 export function buildCity(skyline = false) {
@@ -63,9 +61,10 @@ export function buildCity(skyline = false) {
     h: number,
     d: number,
     kind: number = wall,
-    hue = 0
+    hue = 0,
+    graphic?: number
   ) {
-    blocks.push([x, bottom + h / 2, -at, w, h, d, kind, hue, random()]);
+    blocks.push([x, bottom + h / 2, -at, w, h, d, kind, hue, graphic ?? random()]);
   }
 
   if (skyline) buildHarbor(box, random);
@@ -73,9 +72,9 @@ export function buildCity(skyline = false) {
     for (const side of [-1, 1]) {
       // A second row closes gaps between foreground buildings.
       for (let i = 0; i < 12; i++) {
-        const x = side * (17 + random() * 6);
+        const x = side * (21.5 + random() * 4);
         const h = 22 + random() * 48;
-        box(x, -12, i * 9, 12, h + 12, 10, windows);
+        box(x, -12, i * 9, 12, h + 12, 8.7, windows);
         box(x, h, i * 9, 7, 4, 7);
         box(x, h + 4, i * 9, 0.22, 6, 0.22);
         box(x, h + 10, i * 9, 0.32, 0.32, 0.32, beacon, 1);
@@ -90,7 +89,7 @@ export function buildCity(skyline = false) {
         const shop = at > 63 && at < 97;
         const service = at > 35 && at <= 63;
         box(x, 0, at, 8, h, length, windows);
-        box(x, h, at, 8.3, 0.32, length + 0.2);
+        box(x, h, at, 8.3, 0.32, length - 0.08);
         box(x, h + 0.32, at, 5, 2 + random() * 4, length * 0.68, windows);
         box(x, h + 0.32, start + 1, 1.6, 1.1, 1.4);
         box(
@@ -119,6 +118,22 @@ export function buildCity(skyline = false) {
         }
         box(side * (edge - 0.5), 3.5, at, 1.3, 0.23, length);
         box(side * (edge - 1.1), 3.48, at, 0.07, 0.07, length * 0.9, strip, shop ? 2 : 0);
+        // Mount between the galleries and clear the vertical service risers.
+        if (at > 14 && at < 96) {
+          const graphic = service ? 6 : shop ? (side > 0 ? 7 : 4) : 5;
+          const level = at < 35 ? 14.3 : 3.82;
+          box(
+            side * (edge - 0.08),
+            level,
+            at + 0.35,
+            0.13,
+            level > 4 ? 2 : 1.06,
+            Math.min(length - 2, level > 4 ? 5 : 3.3),
+            surface.mural,
+            service ? 2 : side > 0 ? 1 : 0,
+            graphic
+          );
+        }
         // Service risers, horizontal galleries and projecting utility cabinets.
         for (const offset of [0.2, 0.52])
           box(side * (edge - 0.15), 0, start + offset, 0.19, h, 0.19);
@@ -133,14 +148,18 @@ export function buildCity(skyline = false) {
         }
         start += length + random() * 1.3;
       }
-      box(side * 5.6, 0, 54, 0.38, 0.38, 108);
-      box(side * 5.1, 1.02, 104, 0.12, 0.1, 12, rail);
-      for (let at = 99; at <= 111; at += 2) box(side * 5.1, 0, at, 0.09, 1.02, 0.09);
+      // Leave a level cross street between the end of the alley and the rail.
+      box(side * 5.6, 0, 52, 0.38, 0.38, 104);
+      box(side * 5.1, 1.02, 101, 0.12, 0.1, 6, rail);
+      for (const at of [98, 100, 102, 104]) box(side * 5.1, 0, at, 0.09, 1.02, 0.09);
+      box(side * 6.6, 0, 103.7, 2.8, 3.5, 0.55);
+      box(side * 6.6, 3.5, 106, 2.8, 0.2, 4.8);
+      box(side * 5.18, 0, 103.7, 0.06, 3.5, 0.57, strip, side < 0 ? 0 : 1);
     }
-    for (const { at, side, bottom, hue } of lamps) {
+    for (const { at, side, bottom, hue, prefix } of lamps) {
       const h = bottom > 4 ? 6 : 3.6;
       for (const y of [bottom + 0.35, bottom + h - 0.5]) box(side * 5.5, y, at, 3, 0.1, 0.14);
-      box(side * lampX, bottom, at, 1.05, h, 0.25, sign, hue);
+      box(side * lampX, bottom, at, 1.05, h, 0.25, sign, hue, lightbox(at, prefix));
     }
     // A suspended line, overhead services and the terrace balustrade.
     box(0, 9, bridge, 17, 1.2, 5);
@@ -158,7 +177,7 @@ export function buildCity(skyline = false) {
       box(0, 10.75, at, 16, 0.08, 0.1);
       for (let x = -6; x <= 6; x += 2) box(x, 10.2, at, 0.09, 0.55, 0.1);
     }
-    for (const at of [52, 53, 61, 93, 94]) {
+    for (const at of [52, 61, 93, 94]) {
       box(0, 6.2, at, 16, 0.28, 0.3);
       for (const side of [-1, 1]) box(side * 3.9, 6.06, at, 0.14, 0.55, 0.44);
     }
@@ -184,17 +203,15 @@ export function buildCity(skyline = false) {
     box(0, 1, 110, 16, 0.055, 0.09);
     box(0, 1.05, 110, 16, 0.009, 0.1, rail);
     box(0, 0.53, 110, 16, 0.018, 0.035);
-    box(0, -0.5, (distance + 5) / 2, 16, 0.48, distance + 5);
+    box(0, -0.5, 55.5, 16, 0.48, 111);
   }
   for (const [x, y, z, w, h, id] of displays) {
-    if (z > distance !== skyline) continue;
+    if (skyline) continue;
     const hue = id === 3 ? 2 : id % 2;
     box(x, y - 0.09, z + 0.19, w + 0.2, h + 0.18, 0.32);
     blocks.push([x, y + h / 2, -z, w, h, 0.09, surface.advert, hue, id]);
     box(x, y - 0.1, z, w + 0.15, 0.052, 0.16, strip, hue);
-    if (skyline) {
-      box(x, y - 12, z + 1.6, w * 0.92, 12 + h, 2.5, windows, hue);
-    } else if (x) {
+    if (x) {
       for (const offset of [0.22, h - 0.22])
         box(x + Math.sign(x) * 1.4, y + offset, z + 0.45, w, 0.12, 0.17);
       box(x, y + h + 0.1, z + 0.16, w * 0.69, 0.43, 0.6, surface.grille);
@@ -214,7 +231,8 @@ type Box = (
   height: number,
   depth: number,
   kind?: number,
-  hue?: number
+  hue?: number,
+  graphic?: number
 ) => void;
 
 function buildHarbor(box: Box, random: () => number) {
@@ -260,14 +278,37 @@ function buildHarbor(box: Box, random: () => number) {
     [120, 32, 5, -14, 8],
   ]) {
     for (let i = -extent; i <= extent; i += step) {
-      const x = i + random() * step * 0.65;
-      const z = at + random() * 9;
+      // Keep the complete footprint inside its own parcel, including parapets.
+      const x = i + step * (0.42 + random() * 0.16);
+      const z = at + random() * 6;
       if (at < 210 && Math.abs(x) < (at < 148 ? 8 : 16)) continue;
       const hue = random() > 0.72 ? 2 : x < 0 ? 0 : 1;
-      const width = step * (0.58 + random() * 0.51);
+      const width = step * (0.65 + random() * 0.13);
       const peak = Math.exp(-(((x / (z - 106) - 0.44) * 5) ** 2));
       const top = base + range * random() + peak * range * 0.68;
       const roof = 2 + random() * 3;
+      // Pick real facades by parcel, not floating blocks in front of the city.
+      const slot = i + step * 0.5;
+      const sign =
+        (at === 164 && (slot === -35.5 || slot === 20.5 || slot === 34.5)) ||
+        (at === 189 && (slot === -24 || slot === 40)) ||
+        (at === 227 && (slot === 14 || slot === -26));
+      if (sign) {
+        const graphic = at === 189 ? 3 : at === 227 ? 2 : x < 0 ? 0 : 1;
+        // Limit angular size from the terrace, including on ultrawide screens.
+        const w = Math.min(width * 0.51, (z - step * 0.5 - 106) * 0.055);
+        box(
+          x,
+          top - 2.8,
+          z - step * 0.5 - 0.08,
+          w,
+          w * 0.41,
+          0.12,
+          surface.advert,
+          graphic === 3 ? 2 : graphic % 2,
+          graphic
+        );
+      }
       box(x, -42, z, width, 42 + top, step, windows, hue);
       box(x, top, z, width * 0.68, roof, step * 0.72, windows, hue);
       if (random() > 0.6) {
@@ -280,7 +321,7 @@ function buildHarbor(box: Box, random: () => number) {
       if (at < 190) {
         box(x + width * 0.22, top + roof, z, 1.5, 0.86, step * 0.52);
         box(x, top - 3, z, width + 0.22, 0.35, step + 0.22);
-        box(x - width * 0.23, top - 16, z - step * 0.5, 0.4, 16, 0.29);
+        box(x - width * 0.23, top - 16, z - step * 0.5, 0.4, sign ? 13 : 16, 0.29);
       }
     }
   }

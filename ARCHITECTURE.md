@@ -31,13 +31,16 @@ Single source of truth: `lib/themes.ts` exports `themes` and `THEME_NAMES`. `The
 
 ### Theme Vistas
 
-`ThemeVista` follows Contact on the homepage. It is a decorative div, outside
+`ThemeVista` follows Contact on the homepage. It sits outside
 the seven section stops. CSS reserves a final viewport for immersive themes
 when available, including the CSS-only Mirage. Simple, reduced motion, low
 data, missing WebGL2 for GPU scenes and context loss suppress the range.
 ResizeObserver refreshes the scroll bounds. Animation frames read progress
 without measuring layout or scheduling React updates. `bun run test:e2e:vistas`
 checks the theme transitions and interactions against a running server.
+At 95% Vista progress, star dragging and koi activate. Backing out below 90% disables
+them; below 40% the visit resets. Keyboard users can Tab to a
+focus-revealed action in Dark or Ethereal.
 
 ### Cyberpunk Alley — Night City: Afterhours
 
@@ -46,7 +49,15 @@ to a finite 106 m route. Update the stops when reordering `src/app/page.tsx`.
 Native scroll moves the camera from the upper floors under a railway to a
 street and terrace. Project lists travel a shorter stretch; articles hold
 a fixed view. Layout changes remeasure the stops outside the frame loop.
-`signage.ts` draws four campaigns into a shared atlas for both city batches.
+The city loads `public/assets/images/night-signs.png` once per mount. Both
+city batches share this monochrome atlas. To edit it, use `python3 scripts/render-signage.py
+/path/to/NotoSansCJK-VF.ttc` with Pillow and the Noto Sans CJK JP variable font.
+The raster is checked in; regeneration is optional and outside the site build.
+`pedestrians.ts` animates paired silhouette and shadow quads in one batch.
+Walkers turn at station 104 and exit behind the side walls on the level deck.
+The distant train samples the Night Line label from campaign 07.
+Mixed English and Japanese lightboxes end before the side exits. Harbor ads start
+over 50 m beyond the terrace and have a maximum width of 5.5% of their depth.
 `bun run test:e2e:cyberpunk` exercises the layout
 at four viewport sizes against a running server (`BASE_URL` or localhost:3000).
 
@@ -63,15 +74,36 @@ strips and a successful contact submission lights the terrace rail.
 
 The full-screen orthographic membrane uses normalized pointer coordinates.
 Periodic texture samples and analytic slopes shape the moving highlights.
-Four travelling wave packets share the animation clock. Only a primary
-press and release without dragging, scrolling or cancellation emits a wave.
+Eight wave slots handle background taps and koi takeoff/landing. Each koi has
+its own lifecycle. `SpiritSchool` renders up to four in one batch; picking
+uses the same pose as the shader. A second leap dissolves into a departing
+orb, without a landing wave. Bounded swimming speed lets slow pointers steer
+the fish and fast pointers catch them. Fish react to the same expanding fronts
+as the membrane shader. Dragging and scrolling cancel taps.
+
+### Dark theme
+
+Background presses project the 2,400 points into CSS pixels and select the
+nearest visible star. Vista dragging unprojects at that depth. Released
+stars drift back toward their seed; a tap removes a star until the next visit.
+Explosions and dragging push nearby stars at their own depth.
+Eight pooled bursts and a short drag trail share one point draw. The Vista
+allows horizontal touch drags while reserving vertical swipes for scrolling.
 
 ### Light / Anomaly theme
 
-A 32-second approach can advance with homepage scroll. A single expansion
-leads to a persistent white hole or the spacecraft in the void. The camera
-control is portalled outside the decorative layer. Light and Ethereal use
-`useAmbientFrames` for demand rendering and slower ambient updates.
+The original 8.75-second flight and five-second supernova run autonomously.
+Both cameras share one timeline and 750 seeded silver shards. Impact freezes
+their transforms as the pilot camera pulls back inside the spherical nebula. Only
+after it fades and the visitor reaches the Vista does first person enter
+the white hole. Leaving reverses that transition. The observer stays broadside:
+the camera pulls back to frame the expanding shock front and settles on the ship.
+`survey.ts` projects the frozen meshes once per layout. The DOM inspection HUD
+uses those bounds without rendering idle WebGL frames. Fragment IDs seed fictional
+chemistry, spectra and notes; range, orbit and mass use the geometry, orbital
+rate and material density. The toggle lives outside
+the decorative layer. `useAmbientFrames` handles visibility and pixel budgets;
+Dark requests consecutive frames for smooth rotation.
 
 ## Performance techniques
 

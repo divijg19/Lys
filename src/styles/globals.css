@@ -838,3 +838,8 @@ body:has(header [aria-expanded="true"], [role="dialog"], dialog[open], [data-los
   [data-perspective] {
   display: none;
 }
+
+/* Horizontal star drags stay local; vertical swipes still scroll the page. */
+[data-theme="dark"] [data-vista] {
+  touch-action: pan-y pinch-zoom;
+}
