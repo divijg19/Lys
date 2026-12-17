@@ -1,145 +1,52 @@
-/**
- * @file: src/components/theme/effects/light/TheAnomaly.tsx
- * @description: Renders the central anomaly for the Light theme.
- * This component manages two states: the solid, pre-collapse dodecahedron,
- * and the spectacular, post-collapse supernova nebula effect.
- */
+import { impact } from "./journey";
+export type FlightUniforms = {
+  uniforms: { time: { value: number }; expansion: { value: number } };
+};
 
-"use client";
-
-import { extend, useFrame } from "@react-three/fiber";
-import { useRef } from "react";
-import { BackSide, Color, type Mesh, type ShaderMaterial } from "three";
-import { shaderMaterial } from "@/lib/shaderMaterial";
-
-// --- 1. The Supernova Material (Shader) ---
-// This shader creates the beautiful, reverse-colored nebula explosion.
-const SupernovaMaterial = shaderMaterial(
-  { uTime: 0, uColor1: new Color("#6a82fb"), uColor2: new Color("#fc5c7d") },
-  // Vertex Shader
-  `varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-  // Fragment Shader
-  `
-    uniform float uTime;
-    uniform vec3 uColor1;
-    uniform vec3 uColor2;
-    varying vec2 vUv;
-    
-    // --- DEFINITIVE FIX: The complete, correct, and robust Simplex Noise function ---
-    vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-    vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
-    vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
-    vec4 taylorInvSqrt(vec4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
-    float snoise(vec3 v){
-        const vec2 C = vec2(1.0/6.0, 1.0/3.0); const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
-        vec3 i  = floor(v + dot(v, C.yyy) ); vec3 x0 = v - i + dot(i, C.xxx);
-        vec3 g = step(x0.yzx, x0.xyz); vec3 l = 1.0 - g; vec3 i1 = min( g.xyz, l.zxy ); vec3 i2 = max( g.xyz, l.zxy );
-        vec3 x1 = x0 - i1 + C.xxx; vec3 x2 = x0 - i2 + C.yyy; vec3 x3 = x0 - D.yyy;
-        i = mod289(i);
-        vec4 p = permute( permute( permute( i.z + vec4(0.0, i1.z, i2.z, 1.0 )) + i.y + vec4(0.0, i1.y, i2.y, 1.0 )) + i.x + vec4(0.0, i1.x, i2.x, 1.0 ));
-        float n_ = 0.142857142857; vec3 ns = n_ * D.wyz - D.xzx;
-        vec4 j = p - 49.0 * floor(p * ns.z * ns.z);
-        vec4 x_ = floor(j * ns.z); vec4 y_ = floor(j - 7.0 * x_);
-        vec4 x = x_ * ns.x + ns.yyyy; vec4 y = y_ * ns.x + ns.yyyy;
-        vec4 h = 1.0 - abs(x) - abs(y); vec4 b0 = vec4( x.xy, y.xy ); vec4 b1 = vec4( x.zw, y.zw );
-        vec4 s0 = floor(b0)*2.0 + 1.0; vec4 s1 = floor(b1)*2.0 + 1.0; vec4 sh = -step(h, vec4(0.0));
-        vec4 a0 = b0.xzyw + s0.xzyw*sh.xxyy; vec4 a1 = b1.xzyw + s1.xzyw*sh.zzww;
-        vec3 p0 = vec3(a0.xy,h.x); vec3 p1 = vec3(a0.zw,h.y); vec3 p2 = vec3(a1.xy,h.z); vec3 p3 = vec3(a1.zw,h.w);
-        vec4 norm = taylorInvSqrt(vec4(dot(p0,p0), dot(p1,p1), dot(p2,p2), dot(p3,p3)));
-        p0 *= norm.x; p1 *= norm.y; p2 *= norm.z; p3 *= norm.w;
-        vec4 m = max(0.6 - vec4(dot(x0,x0), dot(x1,x1), dot(x2,x2), dot(x3,x3)), 0.0);
-        m = m * m;
-        return 42.0 * dot( m*m, vec4( dot(p0,x0), dot(p1,x1), dot(p2,x2), dot(p3,x3) ) );
-    }
-
-    float fbm(vec3 p) {
-      float f = 0.0;
-      f += 0.5000 * snoise(p); p = p * 2.02;
-      f += 0.2500 * snoise(p); p = p * 2.03;
-      f += 0.1250 * snoise(p);
-      return f;
-    }
-
-    void main() {
-      float t = uTime * 0.3;
-      
-      // Create the beautiful, complex nebula cloud texture using FBM
-      float noise = fbm(vec3(vUv * 3.0, t));
-      vec3 nebulaColor = mix(uColor1, uColor2, smoothstep(0.1, 0.7, noise));
-      
-      // Create the white-hot core of the explosion
-      float d = length(vUv - vec2(0.5));
-      vec3 coreColor = vec3(1.0) * smoothstep(0.1, 0.0, d);
-      
-      // Combine the core and the nebula
-      vec3 finalColor = nebulaColor + coreColor;
-      
-      // Animate the lifecycle: expand, hold, then fade out gracefully
-      float alpha = smoothstep(0.5, 0.0, d) * smoothstep(0.0, 0.5, uTime) * (1.0 - smoothstep(3.5, 5.0, uTime));
-      
-      gl_FragColor = vec4(finalColor, alpha);
-    }
-  `
-);
-extend({ SupernovaMaterial });
-
-// --- 2. The Anomaly Component ---
-export function TheAnomaly({ hasReachedAnomaly }: { hasReachedAnomaly: boolean }) {
-  const solidRef = useRef<Mesh>(null);
-  const explosionRef = useRef<Mesh>(null);
-  const materialRef = useRef<ShaderMaterial>(null);
-
-  useFrame((_, delta) => {
-    // Animate the solid dodecahedron before the collapse
-    const solidMesh = solidRef.current;
-    if (solidMesh) {
-      solidMesh.rotation.y += 0.0005;
-      solidMesh.rotation.x += 0.0002;
-    }
-    // Animate the supernova shader after the collapse
-    const material = materialRef.current;
-    if (hasReachedAnomaly && material) {
-      material.uniforms.uTime.value += delta;
-    }
-  });
-
+const vertex = `varying vec2 p;
+void main(){p=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const fragment = `varying vec2 p;
+uniform float time,expansion;
+void main(){
+  float t=time-${impact}.;
+  float e=expansion;
+  float scale=1.3-.93*smoothstep(-2.,0.,t)+.71*smoothstep(0.,2.,t);
+  vec2 q=p/scale;
+  float r=length(q);
+  float a=atan(q.y,q.x+.00001);
+  float edge=max(.002,fwidth(r));
+  float core=1.-smoothstep(.88-edge,.88+edge,r);
+  float rim=exp(-abs(r-.94)*14.);
+  float halo=exp(-abs(r-1.)*1.9);
+  float phase=a*7.-time*.38;
+  float streak=.5+.5*cos(phase+2.*sin(a*5.)-r*4.);
+  vec3 tint=mix(vec3(.27,.48,.75),vec3(.63,.46,.8),.5+.5*sin(a*2.+time*.2));
+  vec3 col=mix(vec3(.91,.94,1.),tint,halo*.86);
+  col+=rim*(.36+.13*streak);
+  // The far side of the disk bends upward around the core.
+  float arc=q.y-.13*q.x-.76*exp(-q.x*q.x*.95)*smoothstep(-.3,.7,q.y);
+  float disk=exp(-abs(arc)*13.)*exp(-.27*q.x*q.x);
+  col=mix(col,vec3(.98,1.,1.),disk);
+  col+=.14*exp(-abs(arc)*45.)*(.65+.35*sin(17.*r-time));
+  col=mix(col,mix(vec3(.095,.13,.21)+.23*pow(r,4.),vec3(1.),e),core);
+  float rays=pow(.5+.5*cos(a*97.+sin(13.*a)*4.),16.)*smoothstep(1.,1.2,r);
+  col+=rays*e*(.12+.11*cos(14.*r-time*2.));
+  float alpha=1.-smoothstep(1.3,3.35,r);
+  float wave=exp(-abs(length(p)-max(0.,t)*3.)*5.)*step(0.,t)*(1.-e);
+  col+=wave*.5;
+  gl_FragColor=vec4(col,max(alpha,wave));
+}`;
+export function TheAnomaly({ material }: { material: FlightUniforms }) {
   return (
-    <>
-      {/* The solid, pre-collapse object */}
-      <mesh
-        ref={solidRef}
-        scale={5}
-        visible={!hasReachedAnomaly}
-      >
-        <dodecahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial
-          color="hsl(var(--foreground))"
-          roughness={0.2}
-          metalness={0.5}
-        />
-      </mesh>
-
-      {/* The supernova effect, rendered inside a sphere for an immersive feel */}
-      <mesh
-        ref={explosionRef}
-        scale={30}
-        visible={hasReachedAnomaly}
-      >
-        <sphereGeometry args={[1, 64, 64]} />
-        {/*
-          `supernovaMaterial` comes from a drei extension that ships no type declarations. The props
-          used here (ref, transparent, depthWrite, side) are all valid for a Material, so the
-          suppression is safe -- but it must be @ts-expect-error rather than @ts-ignore, because the
-          former fails to compile if the underlying error ever goes away.
-        */}
-        {/* @ts-expect-error supernovaMaterial has no type declarations */}
-        <supernovaMaterial
-          ref={materialRef}
-          transparent
-          depthWrite={false}
-          side={BackSide}
-        />
-      </mesh>
-    </>
+    <mesh>
+      <planeGeometry args={[12, 12]} />
+      <shaderMaterial
+        transparent
+        depthWrite={false}
+        vertexShader={vertex}
+        fragmentShader={fragment}
+        args={[material]}
+      />
+    </mesh>
   );
 }

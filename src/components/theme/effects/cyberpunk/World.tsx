@@ -6,16 +6,18 @@ import { type RefObject, useEffect, useLayoutEffect, useMemo, useRef } from "rea
 import { AdditiveBlending, Color, type InstancedMesh, Matrix4, Vector2, Vector4 } from "three";
 import { isScrollLocked } from "@/lib/scrollLock";
 import { createPRNG, seedHash } from "@/lib/utils";
+import { adaptiveQuality, initialQuality, quality } from "../../quality";
 import { SceneCanvas } from "../../SceneCanvas";
-import { buildCity, lamps, lampX } from "./city";
+import { buildCity, displays, lamps, lampX } from "./city";
 import { advance, journey, pose, reveal } from "./journey";
-import { adaptiveQuality, initialQuality, quality } from "./quality";
 import * as shader from "./shaders";
+import { advertisingAtlas } from "./signage";
 
 type View = { path: string; frozen: boolean };
 
 function lighting() {
   return {
+    ads: { value: advertisingAtlas() },
     // Fiber copies uniform wrappers; mutate the shared vector, not the wrappers.
     signals: { value: new Vector4(0, 0, 1, 1) },
     // Quality tier and the station of the project-linked sign.
@@ -41,6 +43,8 @@ function buildHalos() {
   for (const at of [50, 58, 66, 88]) {
     data.push(at % 4 ? 3.7 : -3.7, 1.4, -at, 3.6, 4, 1, 0, at, 1);
   }
+  for (const [x, y, z, w, h, id] of displays)
+    data.push(x, y + h / 2, -z + 0.14, w * 1.8, h * 2.6, 1, id === 3 ? 2 : id % 2, z, 2);
   // Soft additive light at the observation deck and on the waterfront.
   data.push(-9, 21, -199, 38, 9, 1, 2, 199, 2);
   for (const x of [-14.8, -3.2]) {
@@ -157,33 +161,10 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
   useLayoutEffect(() => {
     const layer = canvas.closest<HTMLElement>("[data-night-city]");
     backdrop.current = layer;
-    const home = path === "/" && !frozen ? document.querySelector("main") : null;
-    if (!canvas.style.visibility) home?.setAttribute("data-overlook", "");
-    const events = new AbortController();
-    const options = { signal: events.signal };
-    canvas.addEventListener(
-      "webglcontextlost",
-      () => {
-        canvas.style.visibility = "hidden";
-        home?.removeAttribute("data-overlook");
-      },
-      options
-    );
-    canvas.addEventListener(
-      "webglcontextrestored",
-      () => {
-        canvas.style.visibility = "";
-        home?.setAttribute("data-overlook", "");
-        invalidate();
-      },
-      options
-    );
     return () => {
-      events.abort();
       layer?.style.removeProperty("--city-scrim");
-      home?.removeAttribute("data-overlook");
     };
-  }, [canvas, invalidate, path, frozen]);
+  }, [canvas]);
   useLayoutEffect(() => {
     const m = motion.current;
     budget.current.width = 0;
@@ -311,7 +292,7 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
     m.x = advance(m.x, m.look, delta);
     const vista = path === "/" && !frozen ? reveal(m.t) : 0;
     m.y = advance(m.y, m.tilt * vista, delta);
-    const opacity = String(1 - 0.92 * vista ** 3);
+    const opacity = String(1 - vista ** 3);
     const layer = backdrop.current;
     if (layer && layer.style.getPropertyValue("--city-scrim") !== opacity)
       layer.style.setProperty("--city-scrim", opacity);
@@ -350,6 +331,7 @@ function Rig({ path, frozen, uniforms, rain }: { uniforms: Lights; rain: RainRef
 
 export default function World(view: View) {
   const uniforms = useMemo(lighting, []);
+  useEffect(() => () => uniforms.ads.value?.dispose(), [uniforms]);
   const rain = useRef<InstancedMesh>(null);
   return (
     <SceneCanvas

@@ -224,14 +224,14 @@ describe("reduced motion", () => {
    * Two conditions have to hold, and both were violated at some point:
    *
    * 1. **The rule has to match.** A descendant selector such as
-   *    `.animate-data-rain .animate-dreamscape-flow` looks like it covers the second class and
+   *    `.animate-data-rain .animate-heat-shimmer-subtle` looks like it covers the second class and
    *    does not: the rule only applies to elements inside an `.animate-data-rain` ancestor, and
    *    no component applies that class, so the rule matches nothing.
    *
    * 2. **The rule has to win.** An equally specific `animation: none` that comes *before* the
    *    class's own definition loses on source order. The shared reduced-motion block sits near the
    *    top of the stylesheet, so a class defined further down needs its own override next to its
-   *    definition -- which is why `.animate-fade-in` and `.animate-dreamscape-flow` have one.
+   *    definition -- which is why `.animate-fade-in` and `.animate-heat-shimmer-subtle` have one.
    */
   function reducedMotionClasses(): Set<string> {
     const covered = new Set<string>();
@@ -305,7 +305,7 @@ describe("reduced motion", () => {
   it("finds the utilities it needs to guard", () => {
     // If the scan came up empty the assertions below would pass vacuously, so this pins that it
     // points at something real.
-    expect(animatedUtilityClasses()).toContain("dreamscape-flow");
+    expect(animatedUtilityClasses()).toContain("heat-shimmer-subtle");
   });
 
   it.each(animatedUtilityClasses())("cancels .animate-%s for reduced motion", (className) => {

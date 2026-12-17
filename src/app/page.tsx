@@ -6,6 +6,7 @@ import { Expertise } from "@/components/sections/Expertise";
 
 import { Hero } from "@/components/sections/Hero";
 import { ProjectsPreview } from "@/components/sections/ProjectsPreview";
+import { ThemeVista } from "@/components/theme/ThemeVista";
 
 export default function HomePage() {
   return (
@@ -21,6 +22,7 @@ export default function HomePage() {
       <ProjectsPreview />
       <BlogCta />
       <Contact />
+      <ThemeVista />
     </>
   );
 }

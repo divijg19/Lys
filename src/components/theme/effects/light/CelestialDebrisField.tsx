@@ -1,138 +1,78 @@
-/**
- * @file: src/components/theme/effects/light/CelestialDebrisField.tsx
- * @description: Renders the interactive, animated field of crystalline shards.
- * This component now supports a "post-collapse" state where all animation
- * and interaction are frozen, creating a static vista.
- */
-
-"use client";
-
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import { Euler, type InstancedMesh, type Mesh, Object3D, Vector3 } from "three";
+import type { InstancedMesh } from "three";
 import { createPRNG, seedHash } from "@/lib/utils";
+import type { FlightUniforms } from "./TheAnomaly";
 
-// --- 1. A strict TypeScript type for instance data. ---
-type InstanceData = {
-  id: number;
-  position: Vector3;
-  scale: Vector3;
-  rotation: Euler;
-  orbitAxis: Vector3;
-  orbitSpeed: number;
-};
-
-// --- 2. Define a clear interface for the component's props. ---
-interface CelestialDebrisFieldProps {
-  setScanTarget: (id: string | null) => void;
-  hasReachedAnomaly: boolean;
-}
-
-// --- 3. The Interactive Crystalline Shard Field ---
-export function CelestialDebrisField({
-  setScanTarget,
-  hasReachedAnomaly,
-}: CelestialDebrisFieldProps) {
-  const count = 750;
-  const meshRef = useRef<InstancedMesh>(null);
-  const scannerRef = useRef<Mesh>(null);
-  const dummy = useMemo(() => new Object3D(), []);
-
-  // `useMemo` generates the stable "birth certificate" for each shard once.
-  const instances = useMemo<InstanceData[]>(() => {
-    const temp: InstanceData[] = [];
-    const rng = createPRNG(seedHash(`debris:${count}`));
-    const randS = () => rng() - 0.5;
-    for (let i = 0; i < count; i++) {
-      const axis = new Vector3(randS(), randS(), randS());
-      if (axis.lengthSq() > 0) axis.normalize();
-      temp.push({
-        id: i,
-        position: new Vector3(randS() * 80, randS() * 80, randS() * 80),
-        scale: new Vector3(0.1 + rng() * 0.2, 0.1 + rng() * 0.8, 0.1 + rng() * 0.2),
-        rotation: new Euler(rng() * Math.PI, rng() * Math.PI, rng() * Math.PI),
-        orbitAxis: axis,
-        orbitSpeed: 0.0001 + rng() * 0.0005,
-      });
-    }
-    return temp;
-  }, []);
-
-  useFrame((state) => {
-    // --- DEFINITIVE FIX: The entire animation loop is now disabled post-collapse. ---
-    // This freezes the shards in place, creating a static vista.
-    if (hasReachedAnomaly) {
-      // Hide the scanner post-collapse as well for a clean final scene.
-      if (scannerRef.current) scannerRef.current.visible = false;
-      return;
-    }
-
-    const mesh = meshRef.current;
-    const scanner = scannerRef.current;
-
-    if (mesh && scanner) {
-      // Raycasting to find the hovered shard
-      state.raycaster.setFromCamera(state.pointer, state.camera);
-      const intersection = state.raycaster.intersectObject(mesh);
-      const newHoveredId = intersection.length > 0 ? (intersection[0].instanceId ?? null) : null;
-
-      setScanTarget(newHoveredId !== null ? `Shard-${newHoveredId}` : null);
-
-      // Position the scanner highlight mesh
-      scanner.visible = newHoveredId !== null;
-      if (newHoveredId !== null) {
-        const data = instances[newHoveredId];
-        dummy.position.copy(data.position);
-        dummy.rotation.copy(data.rotation);
-        dummy.scale.copy(data.scale);
-        dummy.updateMatrix();
-        scanner.matrix.copy(dummy.matrix);
-      }
-
-      // Animate all instances
-      instances.forEach((data, i) => {
-        dummy.position.copy(data.position);
-        dummy.rotation.copy(data.rotation);
-        dummy.scale.copy(i === newHoveredId ? new Vector3(0, 0, 0) : data.scale);
-        dummy.position.applyAxisAngle(data.orbitAxis, data.orbitSpeed);
-        data.position.copy(dummy.position);
-        data.rotation.y += 0.001;
-        dummy.updateMatrix();
-        mesh.setMatrixAt(i, dummy.matrix);
-      });
-
-      mesh.instanceMatrix.needsUpdate = true;
-    }
+const vertex = `attribute vec4 shard;
+uniform float time,expansion;
+varying vec4 color;
+void main(){
+  float a=shard.w+time*.075;
+  mat2 spin=mat2(cos(a),sin(a),-sin(a),cos(a));
+  vec3 center=shard.xyz;
+  center.xy+=vec2(sin(a),cos(a))*.7;
+  center.xy*=1.+expansion*3.;
+  vec3 point=position*vec3(.1,.34,.1)*(.4+fract(shard.w));
+  point.xy=spin*point.xy;
+  vec4 view=modelViewMatrix*vec4(point+center,1.);
+  float fade=smoothstep(0.,4.,-view.z)*(1.-smoothstep(20.,60.,-view.z));
+  color=vec4(mix(vec3(.41,.48,.65),vec3(.94,.97,1.),.5+.5*(spin*normal.xy).x),fade*(1.-expansion));
+  gl_Position=projectionMatrix*view;
+}`;
+const fragment = `varying vec4 color;void main(){gl_FragColor=color;}`;
+export function CelestialDebrisField({ material }: { material: FlightUniforms }) {
+  const field = useRef<InstancedMesh>(null);
+  useFrame(() => {
+    if (field.current) field.current.visible = material.uniforms.expansion.value < 1;
   });
-
+  const { shards, dust } = useMemo(() => {
+    const rng = createPRNG(seedHash("light:debris"));
+    const shards = new Float32Array(420 * 4);
+    const dust = new Float32Array(1800 * 3);
+    for (let i = 0; i < shards.length; i += 4) {
+      const angle = rng() * Math.PI * 2;
+      const radius = 2 + rng() * 22;
+      shards.set([Math.cos(angle) * radius, Math.sin(angle) * radius, 60 * rng() - 20, angle], i);
+    }
+    for (let i = 0; i < dust.length; i++) dust[i] = (rng() - 0.5) * 80;
+    return { shards, dust };
+  }, []);
   return (
-    <group>
-      {/* The main field of solid shards */}
+    <>
       <instancedMesh
-        ref={meshRef}
-        args={[undefined, undefined, count]}
+        ref={field}
+        args={[undefined, undefined, shards.length / 4]}
+        frustumCulled={false}
       >
-        <icosahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial
-          color="hsl(var(--foreground))"
-          roughness={0.5}
-          metalness={0.2}
+        <octahedronGeometry>
+          <instancedBufferAttribute
+            attach="attributes-shard"
+            args={[shards, 4]}
+          />
+        </octahedronGeometry>
+        <shaderMaterial
+          args={[material]}
+          transparent
+          depthWrite={false}
+          vertexShader={vertex}
+          fragmentShader={fragment}
         />
       </instancedMesh>
-
-      {/* The single "highlighter" mesh for the scan effect */}
-      <mesh
-        ref={scannerRef}
-        visible={false}
-      >
-        <icosahedronGeometry args={[1, 0]} />
-        <meshStandardMaterial
-          color="#5A4F8B"
-          emissive="#5A4F8B"
-          emissiveIntensity={2}
-          toneMapped={false}
+      <points>
+        <bufferGeometry>
+          <bufferAttribute
+            attach="attributes-position"
+            args={[dust, 3]}
+          />
+        </bufferGeometry>
+        <pointsMaterial
+          color="#8396bb"
+          size={0.055}
+          transparent
+          opacity={0.68}
         />
-      </mesh>
-    </group>
+      </points>
+    </>
   );
 }

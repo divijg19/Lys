@@ -15,6 +15,7 @@
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { type Theme, themes } from "@/lib/themes"; // The single source of truth!
+import { canUseWebGL } from "./capability";
 import { themeScenes } from "./themeScenes";
 
 // Lightweight gradient backgrounds keyed by theme for low-data / reduced-motion situations.
@@ -37,30 +38,35 @@ const NULL_SCENE = () => null;
  */
 function ThemeBackground() {
   const { theme: activeThemeName } = useTheme();
-  const [isMounted, setMounted] = useState(false);
-
-  // Ensure the component is only rendered on the client to safely access the theme
-  // and prevent hydration mismatches.
+  const [capability, setCapability] = useState<"off" | "webgl" | "css">();
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    if (activeThemeName === "simple") return;
+    const root = document.documentElement;
 
-  // Find the complete theme object from our master array using the active theme name.
-  // We provide a safe fallback to the first theme in the array (light).
+    const sync = () => {
+      if (root.hasAttribute("data-low-data")) return setCapability("off");
+      setCapability(canUseWebGL() ? "webgl" : "css");
+    };
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributeFilter: ["data-low-data"] });
+    return () => observer.disconnect();
+  }, [activeThemeName]);
+
   const currentTheme = THEMES_BY_NAME.get(activeThemeName ?? "") ?? themes[0];
 
   // Destructure the component and theme name directly from the theme object.
   const { sceneKey, name: themeName } = currentTheme as Theme;
   const SceneComponent = themeScenes[sceneKey] ?? NULL_SCENE;
 
-  const fallbackClass = isMounted
-    ? (FALLBACK_GRADIENTS[themeName] ?? FALLBACK_GRADIENTS.light)
-    : FALLBACK_GRADIENTS.light;
+  const available = capability === "webgl" || (capability === "css" && themeName === "mirage");
+  const fallbackClass = capability ? FALLBACK_GRADIENTS[themeName] : FALLBACK_GRADIENTS.light;
   const needsReadabilityScrim = themeName === "horizon";
 
   return (
     <div
       className="-z-50 pointer-events-none fixed inset-0"
+      data-scenic={available || undefined}
       aria-hidden="true"
     >
       {/* Fallback gradient (z-order below scene) */}
@@ -71,7 +77,7 @@ function ThemeBackground() {
         asynchronously never ran its initial opacity animation -- it stayed at 0.001 and
         hid every scene. The CSS fade also honours prefers-reduced-motion on its own.
       */}
-      {isMounted && (
+      {(available || (capability && themeName === "horizon")) && (
         <div
           key={themeName}
           className="absolute inset-0 z-0 animate-fade-in"
@@ -81,11 +87,12 @@ function ThemeBackground() {
       )}
 
       {/* Readability scrim (Horizon only): stabilizes contrast over bright scene highlights */}
-      {isMounted && needsReadabilityScrim && (
+      {available && needsReadabilityScrim && (
         <div
           className="absolute inset-0 z-10"
           style={{
             backgroundColor: "hsl(var(--background) / 0.35)",
+            opacity: "calc(1 - var(--vista, 0))",
           }}
           aria-hidden
         />

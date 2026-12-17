@@ -5,6 +5,31 @@ import { useEffect, useRef } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { resolveFrameloop } from "@/lib/sceneFrameloop";
 
+function ContextRecovery() {
+  const canvas = useThree((state) => state.gl.domElement);
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    const layer = canvas.closest("[data-scenic]");
+    const lost = () => {
+      canvas.style.visibility = "hidden";
+      layer?.setAttribute("data-lost", "");
+    };
+    const restore = () => {
+      canvas.style.visibility = "";
+      layer?.removeAttribute("data-lost");
+      invalidate();
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    canvas.addEventListener("webglcontextrestored", restore);
+    return () => {
+      canvas.removeEventListener("webglcontextlost", lost);
+      canvas.removeEventListener("webglcontextrestored", restore);
+      layer?.removeAttribute("data-lost");
+    };
+  }, [canvas, invalidate]);
+  return null;
+}
+
 /**
  * Renders a few frames after mount in demand mode.
  *
@@ -35,7 +60,7 @@ function SceneWarmup({ frames = 10 }: { frames?: number }) {
  *
  * It is the single place where reduced motion is honoured for 3D content: the scene keeps
  * rendering (a static frame is not motion) instead of being replaced by a CSS fallback, and the
- * frameloop stops. Low-data handling stays with the scenes that need it.
+ * frameloop stops. ThemeBackground gates heavy scenes on low data.
  */
 export function SceneCanvas({ frameloop, children, ...props }: CanvasProps) {
   const reduceMotion = usePrefersReducedMotion();
@@ -46,6 +71,7 @@ export function SceneCanvas({ frameloop, children, ...props }: CanvasProps) {
       {...props}
       frameloop={resolved}
     >
+      <ContextRecovery />
       {reduceMotion && <SceneWarmup />}
       {children}
     </Canvas>

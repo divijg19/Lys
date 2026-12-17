@@ -85,7 +85,17 @@ export const facadeVertex = `
   }
 `;
 
-export const skylineFragment = `${common}
+const advertising = `
+  uniform sampler2D ads;
+  vec3 displayAd(vec2 uv,vec3 tint,float campaign){
+    vec2 coord=vec2(uv.x,(3.-campaign+.03+.94*uv.y)*.25);
+    float ink=texture2D(ads,coord).r;
+    float band=fract(uv.x*.65+uv.y*.12-clockTime*.095+campaign*.23);
+    float sweep=smoothstep(.65,1.,band);
+    return tint*(.13+.17*sweep+ink*1.22)+vec3(.42*ink*ink);
+  }
+`;
+export const skylineFragment = `${common}${advertising}
   varying vec3 world;
   flat varying vec3 face, detail;
   varying vec2 panel;
@@ -124,6 +134,7 @@ export const skylineFragment = `${common}
     }else if(kind==${surface.traffic}.){
       c+=mix(vec3(.94,.74,.46),vec3(1.,.12,.19),detail.y)*(.35+.65*step(.26,abs(panel.x-.5)));
     }
+    if(kind==${surface.advert}. && face.z>.5)c=displayAd(panel,tint,seed);
     float fog=1.-exp(-max(0.,d-26.)*.008);
     float valley=1.-smoothstep(-24.,-2.,world.y);
     vec3 air=mix(vec3(.095,.34,.54),vec3(.42,.15,.41),smoothstep(-60.,62.,world.x));
@@ -155,7 +166,7 @@ export const waterFragment = `${common}
   }
 `;
 
-export const facadeFragment = `${common}
+export const facadeFragment = `${common}${advertising}
   uniform vec4 sources[4];
   varying vec3 world;
   flat varying vec3 face, detail;
@@ -203,7 +214,7 @@ export const facadeFragment = `${common}
       vec2 edge=abs(panel-.5);
       float rim=step(.473,edge.x)+step(.492,edge.y);
       float sweep=fract(st.y*.25+clockTime*.12+seed);
-      c+=lamp*(.065+.55*rim+glyph*(.53+.25*sweep));
+      c+=lamp*(.11+.82*rim+glyph*(.79+.31*sweep));
       c+=vec3(.14)*glyph;
     }else if(kind==${surface.glass}.){
       vec2 mullion=abs(fract(p*vec2(.58,.32))-.5);
@@ -231,6 +242,7 @@ export const facadeFragment = `${common}
     }else if(kind==${surface.beacon}.){
       c+=lamp*(.52+.42*sin(clockTime*1.8+seed*22.));
     }
+    if(kind==${surface.advert}. && face.z>.5)c=displayAd(panel,lamp,seed);
     // Local light spill from the sign on the wall behind it.
     if(abs(face.x)>.5 && abs(world.x)<8. && kind!=${surface.sign}.){
       c+=vec3(.027,.034,.047)*exp(-abs(world.y-3.55)*2.);
@@ -316,13 +328,15 @@ export const glowFragment = `${common}
       halo*=vapor*.79;
       color=vec3(.38,.55,.74);
     }
-    gl_FragColor=vec4(color,halo*halo*.42);
+    gl_FragColor=vec4(color,halo*halo*.58);
   }
 `;
 
 export const rainVertex = `
   attribute vec3 drop;
-  ${signals}
+  ${common}
+  uniform vec4 sources[4];
+  varying vec3 glint;
   varying float strength;
   void main(){
     vec3 p=drop*vec3(14.,16.,18.);
@@ -333,6 +347,12 @@ export const rainVertex = `
     strength=smoothstep(.6,2.,depth)*(1.-smoothstep(11.,18.,depth));
     strength*=smoothstep(2.5,3.5,abs(p.z+${bridge}.));
     strength*=.12+.2*smoothstep(2.5,${lampX},abs(p.x));
+    glint=vec3(.5,.72,.9);
+    for(int i=0;i<4;i++){
+      vec4 s=sources[i];
+      vec3 d=p-s.xzy;
+      glint=mix(glint,lightColor(s.w,-s.y),.9/(1.+dot(d,d)*.12));
+    }
     p.xy+=position.xy*vec2(.009+depth*.001,.11+drop.y*.13);
     p.x-=position.y*.014;
     gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
@@ -340,5 +360,6 @@ export const rainVertex = `
 `;
 export const rainFragment = `
   varying float strength;
-  void main(){ gl_FragColor=vec4(.5,.72,.9,strength); }
+  varying vec3 glint;
+  void main(){ gl_FragColor=vec4(glint,strength); }
 `;

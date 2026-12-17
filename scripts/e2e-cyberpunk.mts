@@ -16,7 +16,19 @@ try {
   await page.goto(process.env.BASE_URL || "http://localhost:3000");
   const canvas = page.locator("[data-night-city] canvas");
   await canvas.waitFor();
-  await page.waitForSelector("main[data-overlook]");
+  await page.waitForSelector("[data-vista]:visible");
+  const contact = page.locator('[data-section="contact"]');
+  await contact.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+  await contact.locator("textarea").waitFor();
+  const panel = await contact
+    .locator(".shadow-card")
+    .first()
+    .evaluate((el) => {
+      const style = getComputedStyle(el);
+      return [style.boxShadow, style.backgroundColor];
+    });
+  assert.equal(panel[0], "none");
+  assert.match(panel[1], /^rgba/);
   for (const [width, height] of [
     [1280, 800],
     [390, 844],
@@ -42,11 +54,11 @@ try {
     console.log(`${width}x${height}: clear overlook`);
   }
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.waitForSelector("main:not([data-overlook])");
+  await page.waitForSelector("[data-vista]", { state: "hidden" });
   assert.equal(await canvas.count(), 1);
   await page.evaluate(() => document.documentElement.setAttribute("data-low-data", "true"));
   await canvas.waitFor({ state: "detached" });
-  assert.equal(await page.locator("main[data-overlook]").count(), 0);
+  assert.equal(await page.locator("[data-vista]:visible").count(), 0);
   assert.deepEqual(errors, []);
   console.log("Reduced motion and low data remove the scenic scroll range.");
 } finally {

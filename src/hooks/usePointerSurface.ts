@@ -1,102 +1,89 @@
-"use client";
-
 import { useThree } from "@react-three/fiber";
 import { useEffect, useRef } from "react";
-import type { PerspectiveCamera, Vector3 } from "three";
-import { ndcFromClient, pointOnFloor } from "@/lib/interactionSurface";
+import { isBackground, surfacePoint } from "@/lib/interactionSurface";
+import { isScrollLocked } from "@/lib/scrollLock";
 
-export type PointerSample = { floor: Vector3 | null };
-export type PointerPhase = "move" | "press";
-
-/**
- * Where the pointer is, in scene space, for a background scene.
- *
- * The scene is a layer behind the page, so the canvas never receives pointer events (measured:
- * it was the hit target at 0 of 544 sampled points). The listeners therefore live on `window`,
- * and every position is projected through the scene's own camera onto the liquid surface -- the
- * plane the effects actually disturb.
- *
- * The returned refs are updated at most once per animation frame for moves, and immediately for
- * presses. Nothing goes through React state: a pointer that re-rendered the scene 60 times a
- * second would defeat the point.
- */
-export function usePointerSurface({
-  enabled,
-  onSample,
-}: {
-  enabled: boolean;
-  onSample?: (sample: PointerSample, phase: PointerPhase) => void;
-}) {
-  const camera = useThree((state) => state.camera);
-  const gl = useThree((state) => state.gl);
-  const floorRef = useRef<Vector3 | null>(null);
-  // Whether the pointer is currently over the page; consumers ease effects in and out with it.
-  const activeRef = useRef(false);
-  const onSampleRef = useRef(onSample);
-
-  // Keep the latest callback without re-running the listener effect.
+export function usePointerSurface(
+  still: boolean,
+  wake: (seconds: number) => void,
+  onRipple: (x: number, y: number) => void
+) {
+  const canvas = useThree((s) => s.gl.domElement);
+  const pointer = useRef({ x: 0.5, y: 0.5, active: false });
   useEffect(() => {
-    onSampleRef.current = onSample;
-  });
-
-  useEffect(() => {
-    if (!enabled) return;
-
-    const project = (clientX: number, clientY: number): PointerSample => {
-      const rect = gl.domElement.getBoundingClientRect();
-      const ndc = ndcFromClient(clientX, clientY, rect);
-      // The scene's canvas is created with a perspective camera; the store's type is a union.
-      const perspective = camera as PerspectiveCamera;
-      const floor = pointOnFloor(perspective, ndc);
-      floorRef.current = floor;
-      return { floor };
+    const p = pointer.current;
+    if (still) return;
+    const events = new AbortController();
+    const options = { signal: events.signal, passive: true };
+    let rect = canvas.getBoundingClientRect();
+    const observer = new ResizeObserver(() => {
+      rect = canvas.getBoundingClientRect();
+    });
+    observer.observe(canvas);
+    let press: PointerEvent | null = null;
+    const leave = () => {
+      press = null;
+      if (p.active) {
+        p.active = false;
+        wake(0.55);
+      }
     };
-
-    // Seed at the viewport centre so the plane has a target before the first move.
-    project(window.innerWidth / 2, window.innerHeight / 2);
-
-    let pending: { x: number; y: number } | null = null;
-    let frame = 0;
-
-    const flush = () => {
-      frame = 0;
-      if (!pending) return;
-      const { x, y } = pending;
-      pending = null;
-      onSampleRef.current?.(project(x, y), "move");
+    const allowed = (e: PointerEvent) => e.isPrimary && isBackground(e.target) && !isScrollLocked();
+    const move = (e: PointerEvent) => {
+      if (!allowed(e)) return leave();
+      if (press && Math.hypot(press.clientX - e.clientX, press.clientY - e.clientY) > 7)
+        press = null;
+      if (e.pointerType === "touch" && !press) return leave();
+      const point = surfacePoint(e.clientX, e.clientY, rect);
+      p.x = point.x;
+      p.y = point.y;
+      p.active = true;
+      wake(0.45);
     };
-
-    const isControl = (target: EventTarget | null): boolean =>
-      target instanceof Element &&
-      target.closest("a, button, input, textarea, select, [role='button']") !== null;
-
-    const onMove = (event: PointerEvent) => {
-      activeRef.current = true;
-      pending = { x: event.clientX, y: event.clientY };
-      if (!frame) frame = requestAnimationFrame(flush);
-    };
-
-    const onLeave = (event: PointerEvent) => {
-      // `relatedTarget === null` means the pointer left the document, not just an element.
-      if (event.relatedTarget === null) activeRef.current = false;
-    };
-
-    const onPress = (event: PointerEvent) => {
-      if (event.button !== 0 || isControl(event.target)) return;
-      onSampleRef.current?.(project(event.clientX, event.clientY), "press");
-    };
-
-    document.documentElement.addEventListener("pointerleave", onLeave, { passive: true });
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerdown", onPress, { passive: true });
-
+    window.addEventListener("pointermove", move, options);
+    window.addEventListener(
+      "pointerdown",
+      (e) => {
+        if (e.button !== 0 || !allowed(e)) return leave();
+        press = e;
+        move(e);
+      },
+      options
+    );
+    window.addEventListener(
+      "pointerup",
+      (e) => {
+        if (
+          press &&
+          press.pointerId === e.pointerId &&
+          allowed(e) &&
+          Math.hypot(press.clientX - e.clientX, press.clientY - e.clientY) <= 7 &&
+          !window.getSelection()?.toString()
+        ) {
+          const point = surfacePoint(e.clientX, e.clientY, rect);
+          onRipple(point.x, point.y);
+          wake(2.6);
+        }
+        press = null;
+        if (e.pointerType !== "mouse") leave();
+      },
+      options
+    );
+    window.addEventListener(
+      "pointerout",
+      (e) => {
+        if (!e.relatedTarget) leave();
+      },
+      options
+    );
+    window.addEventListener("pointercancel", leave, options);
+    window.addEventListener("blur", leave, options);
+    window.addEventListener("scroll", leave, options);
     return () => {
-      if (frame) cancelAnimationFrame(frame);
-      document.documentElement.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerdown", onPress);
+      events.abort();
+      observer.disconnect();
+      p.active = false;
     };
-  }, [camera, enabled, gl]);
-
-  return { floor: floorRef, active: activeRef };
+  }, [canvas, still, wake, onRipple]);
+  return pointer;
 }

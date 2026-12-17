@@ -7,7 +7,7 @@ import {
   pose,
   reveal,
 } from "@/components/theme/effects/cyberpunk/journey";
-import { adaptiveQuality, quality } from "@/components/theme/effects/cyberpunk/quality";
+import { adaptiveQuality, quality } from "@/components/theme/quality";
 
 describe("Night City", () => {
   it("holds the view through Contact and clears the terrace rail at the end", () => {

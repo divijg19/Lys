@@ -29,6 +29,16 @@ Single source of truth: `lib/themes.ts` exports `themes` and `THEME_NAMES`. `The
 
 ## Scenes
 
+### Theme Vistas
+
+`ThemeVista` follows Contact on the homepage. It is a decorative div, outside
+the seven section stops. CSS reserves a final viewport for immersive themes
+when available, including the CSS-only Mirage. Simple, reduced motion, low
+data, missing WebGL2 for GPU scenes and context loss suppress the range.
+ResizeObserver refreshes the scroll bounds. Animation frames read progress
+without measuring layout or scheduling React updates. `bun run test:e2e:vistas`
+checks the theme transitions and interactions against a running server.
+
 ### Cyberpunk Alley — Night City: Afterhours
 
 `theme/effects/cyberpunk/journey.ts` maps the seven direct homepage sections
@@ -36,9 +46,8 @@ to a finite 106 m route. Update the stops when reordering `src/app/page.tsx`.
 Native scroll moves the camera from the upper floors under a railway to a
 street and terrace. Project lists travel a shorter stretch; articles hold
 a fixed view. Layout changes remeasure the stops outside the frame loop.
-The live homepage canvas sets `data-overlook` on `main` for a final clear
-viewport after Contact. Context loss, reduced motion, low data and unmounting
-remove that scroll range. `bun run test:e2e:cyberpunk` exercises the layout
+`signage.ts` draws four campaigns into a shared atlas for both city batches.
+`bun run test:e2e:cyberpunk` exercises the layout
 at four viewport sizes against a running server (`BASE_URL` or localhost:3000).
 
 `city.ts` seeds the alley and harbor independently. `World.tsx` draws near
@@ -52,15 +61,17 @@ strips and a successful contact submission lights the terrace rail.
 
 ### Ethereal theme
 
-- Flowing GLSL plane (dual noise blend from a periodic texture), with flat
-  facet shading derived from screen-space derivatives.
-- The pointer follows the liquid surface and raises slow shader ripples.
-- Per-second fades, so the scene moves the same way on every display.
+The full-screen orthographic membrane uses normalized pointer coordinates.
+Periodic texture samples and analytic slopes shape the moving highlights.
+Four travelling wave packets share the animation clock. Only a primary
+press and release without dragging, scrolling or cancellation emits a wave.
 
 ### Light / Anomaly theme
 
-- Camera state machine (`CameraRig`): first person, third person, anomaly lock.
-- Debris field, HUD distance tracking, cinematic easing.
+A 32-second approach can advance with homepage scroll. A single expansion
+leads to a persistent white hole or the spacecraft in the void. The camera
+control is portalled outside the decorative layer. Light and Ethereal use
+`useAmbientFrames` for demand rendering and slower ambient updates.
 
 ## Performance techniques
 

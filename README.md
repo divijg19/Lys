@@ -37,6 +37,8 @@ Lys is a laptop-first web-based performance‑focused, multi‑aesthetic develop
 - `bun run test:ci` – Unit suite with coverage thresholds
 - `bun run check:bundle` – Initial-JS budget and three.js isolation check
 - `bun run test:e2e:smoke` – Browser smoke test against a running server
+- `bun run test:e2e:vistas` – Theme switching, Light perspectives and Ethereal touch alignment
+- `bun run test:e2e:cyberpunk` – Responsive harbor and fallback regression checks
 - `bun run qa` – Lint, type check, tests, build and bundle budget
 
 ## 📚 Documentation
