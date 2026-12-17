@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bridge, buildCity } from "@/components/theme/effects/cyberpunk/city";
+import { bridge, buildCity, surface } from "@/components/theme/effects/cyberpunk/city";
 import {
   advance,
   distance,
@@ -25,6 +25,44 @@ describe("Night City", () => {
     expect(((harbor.length + buildCity().length) / 9) * 12).toBeLessThan(27000);
     for (let i = 0; i < harbor.length; i += 9) {
       expect(-harbor[i + 2] - harbor[i + 5] / 2).toBeGreaterThan(distance);
+    }
+  });
+  it("keeps seeded harbor parcels separate and signs within host facades", () => {
+    const data = buildCity(true);
+    const towers = [];
+    const signs = [];
+    for (let i = 0; i < data.length; i += 9) {
+      const [x, y, z, w, h, d, kind] = data.subarray(i, i + 7);
+      if (kind === surface.windows && Math.abs(y - h / 2 + 42) < 0.001)
+        towers.push({ x, y, z, w, h, d });
+      if (kind === surface.advert) signs.push({ x, y, z, w, h, d });
+    }
+    expect(towers.length).toBeGreaterThan(100);
+    expect(signs.length).toBeGreaterThanOrEqual(6);
+    for (const [index, tower] of towers.entries()) {
+      expect(
+        towers
+          .slice(index + 1)
+          .some(
+            (other) =>
+              Math.abs(tower.x - other.x) * 2 < tower.w + other.w &&
+              Math.abs(tower.z - other.z) * 2 < tower.d + other.d
+          )
+      ).toBe(false);
+    }
+    for (const sign of signs) {
+      const gap = -sign.z - distance;
+      expect(gap).toBeGreaterThan(50);
+      expect(sign.w / gap).toBeLessThan(0.056);
+      expect(
+        towers.some(
+          (t) =>
+            t.x === sign.x &&
+            t.w > sign.w &&
+            sign.y + sign.h / 2 < t.y + t.h / 2 &&
+            Math.abs(t.z + t.d / 2 - sign.z) < 0.1
+        )
+      ).toBe(true);
     }
   });
   it("bounds fill rate and resists oscillation after a slow stretch", () => {

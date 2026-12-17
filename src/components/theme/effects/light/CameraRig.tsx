@@ -1,55 +1,109 @@
-import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
-import { type Group, MathUtils } from "three";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useRef } from "react";
+import { type Group, MathUtils, Vector3 } from "three";
 import { vista } from "../../ThemeVista";
 import { useAmbientFrames } from "../../useAmbientFrames";
+import { Starfield } from "../Starfield";
 import { CelestialDebrisField } from "./CelestialDebrisField";
-import { advanceFlight, impact, settled } from "./journey";
+import { advanceFlight, impact, observer, revealHorizon, settled } from "./journey";
 import { Spacecraft } from "./Spacecraft";
+import type { Target } from "./survey";
 import { TheAnomaly } from "./TheAnomaly";
+import { WhiteHole } from "./WhiteHole";
 
-export function CameraRig({ third, still }: { third: boolean; still: boolean }) {
+export function CameraRig({
+  third,
+  still,
+  onSurvey,
+}: {
+  third: boolean;
+  still: boolean;
+  onSurvey: (targets: Target[]) => void;
+}) {
   const flight = useRef(0);
+  const horizon = useRef(0);
+  const eye = useRef(new Vector3(0, 0, 40));
+  const focus = useRef(new Vector3());
+  const target = useRef(new Vector3());
   const ship = useRef<Group>(null);
-  const phenomenon = useRef<Group>(null);
-  const wake = useAmbientFrames(still);
-  const material = useMemo(
-    () => ({ uniforms: { time: { value: 0 }, expansion: { value: 0 } } }),
-    []
-  );
-  useFrame(({ camera, size }, delta) => {
+  const stars = useRef<Group>(null);
+  const idle = useRef(40);
+  const wake = useAmbientFrames(still, idle);
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(() => {
+    const scroll = () => invalidate();
+    if (!third) window.addEventListener("scroll", scroll, { passive: true });
+    invalidate();
+    return () => window.removeEventListener("scroll", scroll);
+  }, [third, invalidate]);
+  useFrame(({ camera, size, pointer }, dt) => {
     if (document.hidden) return;
-    const t = still ? settled : advanceFlight(flight.current, delta, vista.journey);
+    const t = still ? settled : advanceFlight(flight.current, dt);
     flight.current = t;
-    const burst = MathUtils.smoothstep(t, impact, settled);
-    if (!still && t < settled) wake(0.1);
-    material.uniforms.time.value = t;
-    material.uniforms.expansion.value = burst;
-    const z = 40 - 34 * Math.min(1, t / impact);
-    const aspect = Math.min(1, size.width / size.height);
-    const chase = (5 + burst * 4) / aspect;
-    const lift = third ? 1.5 + burst * 2 : 0;
-    camera.position.set(0, lift, z + (third ? chase : 0));
-    camera.lookAt(0, third ? (1 - burst) * 0.84 : 0, z - 0.1);
+    const after = MathUtils.smoothstep(t, impact, impact + 1.4);
+    const aspect = size.width / size.height;
+    const z = Math.max(5, 40 - t * 4);
+    const destination = Number(!still && revealHorizon(t, vista.progress));
+    const step = Math.min(dt, 0.1) / 1.65;
+    horizon.current = MathUtils.clamp(destination, horizon.current - step, horizon.current + step);
+    const blend = MathUtils.smoothstep(horizon.current, 0, 1);
+    idle.current = 0;
+    if (!still && (t < settled || (!third && (destination || blend > 0)))) wake(0.08);
+    const ease = t >= settled ? 1 : 1 - 0.95 ** (dt * 60);
+    const point = target.current;
+    eye.current.lerp(t < impact ? point.set(0, 0, z) : point.set(0, 15, 25), ease);
+    focus.current.lerp(
+      t < impact ? point.set(pointer.x * 2, -pointer.y * 2, z - 15) : point.set(0, 0, 0),
+      ease
+    );
+    if (third) {
+      const view = observer(z, aspect, t);
+      camera.position.set(view.distance, view.distance * (0.22 + 0.14 * after), view.centre);
+      camera.lookAt(0, 0, view.centre);
+      camera.rotateZ(view.roll);
+      if (ship.current) ship.current.position.z = view.shipZ;
+    } else {
+      camera.position.copy(eye.current);
+      camera.position.lerp(point.set(0, 0, 10), blend);
+      camera.lookAt(focus.current);
+    }
     if (ship.current) {
       ship.current.visible = third;
-      ship.current.position.set(0, 0.06 * Math.sin(t * 0.6), z);
-      ship.current.rotation.set(0.04 * Math.sin(t * 0.4), burst * 0.54, 0.08 * Math.cos(t * 0.5));
+      ship.current.rotation.x = 0.12 * after;
     }
-    if (phenomenon.current) {
-      phenomenon.current.visible = !third || burst < 1;
-      phenomenon.current.scale.setScalar(aspect * (third ? 1 - burst : 1));
-    }
-  });
+    if (stars.current) stars.current.visible = t < settled;
+  }, -2);
   return (
     <>
       <group ref={ship}>
         <Spacecraft />
       </group>
-      <group ref={phenomenon}>
-        <TheAnomaly material={material} />
+      <group ref={stars}>
+        <Starfield
+          count={500}
+          speed={-0.03}
+          color="#172033"
+          size={0.002}
+          radius={200}
+          opacity={0.15}
+        />
       </group>
-      <CelestialDebrisField material={material} />
+      <TheAnomaly
+        flight={flight}
+        third={third}
+      />
+      <WhiteHole
+        flight={flight}
+        horizon={horizon}
+        third={third}
+      />
+      <CelestialDebrisField
+        ship={ship}
+        onSurvey={onSurvey}
+        flight={flight}
+        horizon={horizon}
+        third={third}
+      />
     </>
   );
 }

@@ -5,7 +5,7 @@ import { isScrollLocked } from "@/lib/scrollLock";
 import { adaptiveQuality, initialQuality, quality } from "./quality";
 
 // Demand scenes wake immediately on input, then coast at about 12 fps.
-export function useAmbientFrames(still: boolean) {
+export function useAmbientFrames(still: boolean, idle?: { current: number }) {
   const invalidate = useThree((s) => s.invalidate);
   const canvas = useThree((s) => s.gl.domElement);
   const sample = useMemo(adaptiveQuality, []);
@@ -46,7 +46,8 @@ export function useAmbientFrames(still: boolean) {
     if (still || document.hidden || canvas.style.visibility || isScrollLocked()) return;
     b.active = performance.now() < until.current;
     if (b.active) invalidate();
-    else timer.current = window.setTimeout(invalidate, level === 0 ? 250 : 75);
+    else if (idle?.current !== 0)
+      timer.current = window.setTimeout(invalidate, level === 0 ? 250 : (idle?.current ?? 75));
   });
   return wake;
 }

@@ -10,14 +10,14 @@ Lys is a laptop-first web-based performance‑focused, multi‑aesthetic develop
 
 ## ✨ Features Overview
 
-| Domain         | Highlights                                                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Theming        | 7 switchable worlds (light, dark, cyberpunk, ethereal, horizon, mirage, simple) with shared semantic tokens                           |
-| 3D / FX        | Scroll through Night City, with a suspended train, wet neon reflections and rain; starfield, flowing plane, ripples and anomaly scene |
-| Performance    | Centralized effect loops, memoized scene data, ref‑based decay logic, conditional rendering (low‑data / reduced‑motion)               |
-| Accessibility  | Skip link, semantic MDX rendering, reduced motion & data fallbacks, keyboard focus integrity                                          |
-| Content System | MDX project pages (Velite pipeline), YAML structured bio / expertise / resume data                                                    |
-| Tooling        | Biome (lint+format), Vitest, Storybook, type‑safe theme registry, strict tsconfig                                                     |
+| Domain         | Highlights                                                                                                              |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| Theming        | 7 switchable worlds (light, dark, cyberpunk, ethereal, horizon, mirage, simple) with shared semantic tokens             |
+| 3D / FX        | Walk through Night City, switch between spacecraft views, drag or burst stars, and send spirit koi into the light       |
+| Performance    | Centralized effect loops, memoized scene data, ref‑based decay logic, conditional rendering (low‑data / reduced‑motion) |
+| Accessibility  | Skip link, semantic MDX rendering, reduced motion & data fallbacks, keyboard focus integrity                            |
+| Content System | MDX project pages (Velite pipeline), YAML structured bio / expertise / resume data                                      |
+| Tooling        | Biome (lint+format), Vitest, Storybook, type‑safe theme registry, strict tsconfig                                       |
 
 ## 🧪 Quality & Tooling
 
@@ -37,7 +37,7 @@ Lys is a laptop-first web-based performance‑focused, multi‑aesthetic develop
 - `bun run test:ci` – Unit suite with coverage thresholds
 - `bun run check:bundle` – Initial-JS budget and three.js isolation check
 - `bun run test:e2e:smoke` – Browser smoke test against a running server
-- `bun run test:e2e:vistas` – Theme switching, Light perspectives and Ethereal touch alignment
+- `bun run test:e2e:vistas` – Theme switching, Light perspectives, star gestures, ripples and koi
 - `bun run test:e2e:cyberpunk` – Responsive harbor and fallback regression checks
 - `bun run qa` – Lint, type check, tests, build and bundle budget
 

@@ -4,12 +4,14 @@ import "./installThreeConsole";
 import { useState } from "react";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { CameraRig } from "../effects/light/CameraRig";
-import { PerspectiveToggle } from "../effects/light/HUD";
+import { Inspection, PerspectiveToggle } from "../effects/light/HUD";
+import type { Target } from "../effects/light/survey";
 import { SceneCanvas } from "../SceneCanvas";
 
 let preferredThird = false;
 export default function LightScene() {
   const [third, setThird] = useState(preferredThird);
+  const [targets, setTargets] = useState<Target[]>([]);
   const still = usePrefersReducedMotion();
   return (
     <>
@@ -17,36 +19,35 @@ export default function LightScene() {
         third={third}
         toggle={() => {
           preferredThird = !third;
+          setTargets([]);
           setThird(preferredThird);
         }}
       />
+      {third && targets.length > 0 && <Inspection targets={targets} />}
       <SceneCanvas
         frameloop="demand"
         dpr={[1, 1.5]}
-        camera={{ fov: 58, position: [0, 0, 40], near: 0.1, far: 110 }}
+        camera={{ fov: 75, position: [0, 0, 40], near: 0.1, far: 80 }}
       >
         <color
           attach="background"
-          args={["#f6f8ff"]}
+          args={["#ffffff"]}
         />
         <fog
           attach="fog"
-          args={["#f6f8ff", 9, 62]}
+          args={["#ffffff", 40, 70]}
         />
-        <ambientLight intensity={1.4} />
+        <ambientLight intensity={3} />
         <directionalLight
-          position={[5, 8, 3]}
-          intensity={2.4}
+          position={[10, 10, 5]}
+          intensity={1}
         />
         <CameraRig
+          onSurvey={setTargets}
           third={third}
           still={still}
         />
       </SceneCanvas>
-      <div
-        className="absolute inset-0 bg-white/65"
-        style={{ opacity: "calc(1 - var(--vista, 0))" }}
-      />
     </>
   );
 }

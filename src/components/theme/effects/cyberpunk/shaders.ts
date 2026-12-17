@@ -88,7 +88,8 @@ export const facadeVertex = `
 const advertising = `
   uniform sampler2D ads;
   vec3 displayAd(vec2 uv,vec3 tint,float campaign){
-    vec2 coord=vec2(uv.x,(3.-campaign+.03+.94*uv.y)*.25);
+    vec2 coord=vec2(.5*uv.x,(3.-campaign+.03+.94*uv.y)*.25);
+    if(campaign>=4.)coord=vec2(.5+.25*(mod(campaign,2.)+uv.x),.25*(1.-floor((campaign-4.)*.5)+uv.y));
     float ink=texture2D(ads,coord).r;
     float band=fract(uv.x*.65+uv.y*.12-clockTime*.095+campaign*.23);
     float sweep=smoothstep(.65,1.,band);
@@ -129,6 +130,13 @@ export const skylineFragment = `${common}${advertising}
     }else if(kind==${surface.train}.){
       c+=vec3(.95,.8,.5)*step(.23,fract(panel.x*21.))*step(abs(panel.y-.5),.19);
       c+=vec3(.95,.95,1.)*smoothstep(.975,.995,panel.x);
+      // Crop the NIGHT LINE lettering from campaign 07 onto the moving carriage.
+      vec2 board=(panel-vec2(.68,.5))/vec2(.22,.78)+.5;
+      if(face.z>.5 && all(lessThan(abs(board-.5),vec2(.5)))){
+        vec2 label=(vec2(157.,139.)+vec2(188.,35.)*board)/vec2(1024.,512.);
+        float ink=texture2D(ads,label).r;
+        c=vec3(.012,.054,.11)+vec3(.65,1.42,1.65)*ink;
+      }
     }else if(kind==${surface.expressway}.){
       c+=vec3(.29,.41,.57)*step(.87,fract(world.x*.21))*step(.68,panel.y);
     }else if(kind==${surface.traffic}.){
@@ -175,7 +183,7 @@ export const facadeFragment = `${common}${advertising}
     float kind=detail.x, seed=detail.z;
     vec3 lamp=lightColor(detail.y,-world.z);
     vec2 p=vec2(abs(face.x)>.5 ? world.z : world.x,world.y);
-    float blocks=.65+.35*seed;
+    float blocks=.65+.35*min(seed,1.);
     vec3 c=vec3(.045,.068,.112)*blocks*(1.+face.y*.35+abs(face.z)*.38);
     float distanceToEye=length(world-cameraPosition);
     float closeUp=1.-smoothstep(10.,28.,distanceToEye);
@@ -201,21 +209,13 @@ export const facadeFragment = `${common}${advertising}
       if(abs(face.y)<.5) c+=win.x*win.y*(tint*lit+vec3(.018,.028,.045));
       c+=vec3(.02,.035,.055)*smoothstep(.41,.48,f.y);
     }else if(kind==${surface.sign}. && face.z>.5){
-      // Horizontal and vertical strokes form four distinct data glyphs.
-      vec2 st=panel*vec2(1.,4.);
-      vec2 q=fract(st)-.5;
-      vec2 cell=floor(q*3.+.5);
-      vec2 stroke=abs(q-cell*.29);
-      float code=floor(st.y)+seed*57.;
-      float a=hash(vec2(cell.x+code,step(0.,q.y)));
-      float b=hash(vec2(step(0.,q.x),cell.y+code));
-      float width=min(stroke.x+step(a,.37),stroke.y+step(b,.37));
-      float glyph=(1.-smoothstep(.027,.046,width))*(1.-step(.34,max(abs(q.x),abs(q.y))));
-      vec2 edge=abs(panel-.5);
-      float rim=step(.473,edge.x)+step(.492,edge.y);
-      float sweep=fract(st.y*.25+clockTime*.12+seed);
-      c+=lamp*(.11+.82*rim+glyph*(.79+.31*sweep));
-      c+=vec3(.14)*glyph;
+      float column=panel.y>.5 ? floor(seed/8.) : mod(seed,8.);
+      vec2 coord=vec2(.5+(column+.025+.95*panel.x)/16.,.5+.5*panel.y);
+      float glyph=texture2D(ads,coord).r;
+      float sweep=fract(panel.y+clockTime*.12+seed*.37);
+      c+=lamp*(.09+glyph*(1.12+.28*sweep))+.33*glyph;
+    }else if(kind==${surface.mural}. && abs(face.x)>.5){
+      c=displayAd(panel,lamp,seed);
     }else if(kind==${surface.glass}.){
       vec2 mullion=abs(fract(p*vec2(.58,.32))-.5);
       float gap=1.-step(.46,max(mullion.x,mullion.y));

@@ -4,13 +4,16 @@ import { Vector2, Vector3, Vector4 } from "three";
 import { usePointerSurface } from "@/hooks/usePointerSurface";
 import { createNoiseTexture } from "@/lib/noiseTexture";
 import { cssVarToThreeColor } from "@/lib/threeColor";
+import { vista } from "../ThemeVista";
 import { useAmbientFrames } from "../useAmbientFrames";
+import { waveSpeed } from "./ethereal/koi";
+import { newSchool, SpiritSchool } from "./ethereal/SpiritSchool";
 
 // Displace in clip-space depth so the same UV is under the pointer at every height.
 const vertex = `
   uniform vec2 aspect;
   uniform vec3 cursor;
-  uniform vec4 waves[4];
+  uniform vec4 waves[8];
   uniform float time;
   uniform sampler2D field;
   varying vec3 surface;
@@ -32,13 +35,13 @@ const vertex = `
     float ridge=.022*exp(-r2*54.)*cursor.z;
     h+=well+ridge;
     slope-=2.*d*(170.*well+54.*ridge);
-    for(int i=0;i<4;i++){
+    for(int i=0;i<8;i++){
       vec4 wave=waves[i];
       float age=time-wave.z;
       if(age<0. || age>2.5)continue;
       vec2 delta=(uv-wave.xy)*aspect;
       float radius=length(delta);
-      float front=radius-age*.39;
+      float front=radius-age*${waveSpeed};
       float width=110.+90.*exp(-age*2.);
       float strength=.013*exp(-front*front*width-age*1.25)*(1.-smoothstep(2.,2.5,age));
       float phase=front*61.;
@@ -69,7 +72,9 @@ const fragment = `
 
 export function FlowingPlane({ still }: { still: boolean }) {
   const size = useThree((s) => s.size);
-  const wake = useAmbientFrames(still);
+  const idle = useRef(75);
+  const wake = useAmbientFrames(still, idle);
+  const school = useMemo(newSchool, []);
   const next = useRef(0);
   const material = useMemo(
     () => ({
@@ -77,7 +82,7 @@ export function FlowingPlane({ still }: { still: boolean }) {
         time: { value: 0 },
         aspect: { value: new Vector2() },
         cursor: { value: new Vector3(0.5, 0.5, 0) },
-        waves: { value: Array.from({ length: 4 }, () => new Vector4(0, 0, -4, 0)) },
+        waves: { value: Array.from({ length: 8 }, () => new Vector4(0, 0, -4, 0)) },
         field: { value: createNoiseTexture(128) },
         lavender: { value: cssVarToThreeColor("--primary") },
         mist: { value: cssVarToThreeColor("--secondary") },
@@ -95,10 +100,26 @@ export function FlowingPlane({ still }: { still: boolean }) {
     },
     [u]
   );
-  const pointer = usePointerSurface(still, wake, ripple);
+  const tap = useCallback(
+    (x: number, y: number) => {
+      if (vista.active) {
+        // Later instances draw over earlier ones where paths cross.
+        for (let i = school.length - 1; i >= 0; i--) {
+          const fish = school[i];
+          if (!fish.hits(x, y, size.width, size.height)) continue;
+          if (fish.jump(ripple)) wake(3.6);
+          return;
+        }
+      }
+      ripple(x, y);
+    },
+    [school, size, ripple, wake]
+  );
+  const pointer = usePointerSurface(still, wake, tap);
   const short = Math.min(size.width, size.height);
   const grid = short < 500 ? 64 : 96;
   useFrame((_, delta) => {
+    idle.current = vista.active ? 35 : 75;
     u.aspect.value.set(size.width / short, size.height / short);
     const c = u.cursor.value;
     if (still) {
@@ -115,20 +136,30 @@ export function FlowingPlane({ still }: { still: boolean }) {
     c.z += (Number(p.active) - c.z) * (1 - Math.exp(-dt * (p.active ? 18 : 9)));
   });
   return (
-    <mesh frustumCulled={false}>
-      <planeGeometry
-        args={[
-          2,
-          2,
-          Math.min(220, Math.ceil((grid * size.width) / short)),
-          Math.min(220, Math.ceil((grid * size.height) / short)),
-        ]}
-      />
-      <shaderMaterial
-        args={[material]}
-        vertexShader={vertex}
-        fragmentShader={fragment}
-      />
-    </mesh>
+    <>
+      <mesh frustumCulled={false}>
+        <planeGeometry
+          args={[
+            2,
+            2,
+            Math.min(220, Math.ceil((grid * size.width) / short)),
+            Math.min(220, Math.ceil((grid * size.height) / short)),
+          ]}
+        />
+        <shaderMaterial
+          args={[material]}
+          vertexShader={vertex}
+          fragmentShader={fragment}
+        />
+      </mesh>
+      {!still && (
+        <SpiritSchool
+          school={school}
+          pond={u}
+          ripple={ripple}
+          wake={wake}
+        />
+      )}
+    </>
   );
 }

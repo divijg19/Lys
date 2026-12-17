@@ -12,7 +12,9 @@ Key Effects:
 
 - A seeded harbor skyline with a split-crown landmark, rail traffic and a reflective canal.
 - Residential galleries, suspended cables, industrial service ducts and recessed shops.
-- Atlas-backed advertisements, warm interiors, shader rain, steam and distorted street reflections.
+- English and Japanese lightboxes, distant facade ads and wet neon reflections.
+- Pedestrian silhouettes merge into pavement shadows and turn into side streets.
+- The distant metro carries a small illuminated Night Line destination board.
 - Fine-pointer parallax, hover/focus lighting and a contact confirmation pulse.
 
 Design Principles:
@@ -22,6 +24,12 @@ Design Principles:
 
 ---
 
+### Dark – "The Abyss"
+
+Click a star anywhere on the background to make it burst and push nearby stars away.
+At the Vista, drag stars out of orbit. Vertical touch gestures scroll;
+drag horizontally to move a star. Returning after leaving the Vista restores the field.
+
 ### Ethereal – "A Placid Dreamscape"
 
 Serene, luminous field anchored by a flowing noise-driven plane and ephemeral interaction echoes.
@@ -29,7 +37,9 @@ Serene, luminous field anchored by a flowing noise-driven plane and ephemeral in
 Key Effects:
 
 - A viewport-filling silk surface blends three theme pastels with continuous highlights.
-- The pointer depresses the surface. Background taps launch up to four waves.
+- The pointer depresses the surface. Background taps launch ripples.
+- Up to four spirit koi appear only at the Vista. They avoid ripples and slow pointers.
+  Tap once for a leap and again after landing for a farewell.
 - A shared clock drives texture drift and wave propagation.
 
 Design Principles:
@@ -44,9 +54,12 @@ Expansive, forward journey culminating in anomaly encounter sequence.
 
 Key Effects:
 
-- First-person flight or a chase view of the procedural exploration ship.
-- Orbiting shards disperse as the anomaly expands.
-- The perspective toggle switches between the white hole and the ship in the void.
+- First-person flight or a distant side view of the procedural exploration ship.
+- Silver shards freeze as the camera pulls back through the blue-pink supernova.
+- After the blast, the Vista reveals an inverted horizon ejecting shards in first person
+  or the ship frozen among them in observer view. Hover or tap to inspect the ship
+  and individual shards. Tab to **Inspect next object** and use the arrow keys
+  to browse readings; Escape dismisses the HUD.
 
 Design Principles:
 
