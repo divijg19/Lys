@@ -1,8 +1,8 @@
 # Agent notes
 
 Lys is a Next.js 16 portfolio. The engineering notes live in the docs, not here:
-[README](./README.md), [ARCHITECTURE](./ARCHITECTURE.md), [CONTENT](./CONTENT.md),
-[DEPLOYMENT](./DEPLOYMENT.md), [CONTRIBUTING](./CONTRIBUTING.md).
+[README](./README.md), [ARCHITECTURE](./docs/ARCHITECTURE.md), [CONTENT](./docs/CONTENT.md),
+[DEPLOYMENT](./docs/DEPLOYMENT.md), [CONTRIBUTING](./CONTRIBUTING.md).
 
 ## Before changing code
 

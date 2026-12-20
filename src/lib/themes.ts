@@ -23,7 +23,7 @@ import {
   Bot, // For the high-tech, artificial nature of Cyberpunk
   Contrast, // For the high-contrast, accessibility focus of Simple
   Eye, // For the optical illusion and heat-shimmer of Mirage
-  Globe, // For the satellite, Earth-observation concept of Horizon
+  Globe,
   Moon, // For the classic representation of a dark theme
   Sparkles, // For the magical, otherworldly feel of Ethereal
   Sun, // For the classic representation of a light theme
@@ -83,7 +83,7 @@ export const themes = [
     name: "horizon",
     displayName: "Horizon",
     icon: Globe,
-    docs: "Earth Observation: A theme inspired by satellite imagery, with natural textures.",
+    docs: "Six animated pixel landscapes that follow your local time.",
     sceneKey: "horizonScene" as ThemeSceneKey,
   },
   {

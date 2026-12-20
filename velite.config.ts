@@ -70,7 +70,7 @@ const projects = defineCollection({
        * Client components (the project list, the home preview, the expertise modal) import this
        * collection too, and bundlers cannot drop object properties: shipping `content` here put
        * every project's MDX source in the browser, several times over, though only the server
-       * detail page renders it. It is read from disk there instead. `readingTime` is computed
+       * detail page renders it via `projectBodies`. `readingTime` is computed
        * while the body is still in hand.
        */
       const { content, ...rest } = data;

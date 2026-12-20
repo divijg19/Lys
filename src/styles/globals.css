@@ -226,10 +226,28 @@
     --radius: 2rem;
   }
 
-  /* --- Theme 5: Horizon (Preserved) --- */
+  /* --- Theme 5: Horizon --- */
+  [data-theme="horizon"] [data-section="hero"] {
+    background: radial-gradient(
+      ellipse 49% 49% at 27% 49%,
+      #080c217a,
+      #080c2152 42%,
+      #080c211c 72%,
+      transparent
+    );
+  }
+  @media (width < 64rem) {
+    [data-theme="horizon"] [data-section="hero"] {
+      background: radial-gradient(
+        ellipse 82% 43% at 50% 43%,
+        #080c217a,
+        #080c214d 53%,
+        transparent
+      );
+    }
+  }
   [data-theme="horizon"] {
     color-scheme: dark;
-    /* Simplified “dusk observatory”: fewer hues, higher contrast */
     --background: 225 35% 7%;
     --foreground: 38 35% 96%;
     --card: 225 30% 10%;
@@ -241,7 +259,7 @@
     --secondary: 205 45% 42%;
     --secondary-foreground: 38 35% 96%;
     --muted: 225 25% 14%;
-    --muted-foreground: 38 18% 78%;
+    --muted-foreground: 38 32% 89%;
     --accent: 28 55% 48%;
     --accent-foreground: 38 35% 96%;
     --destructive: 0 78% 58%;
@@ -834,8 +852,37 @@
   }
 }
 
+.horizon-caption {
+  grid-template-columns: 0fr;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-reduce-motion]) .horizon-caption {
+    transition:
+      grid-template-columns 220ms ease-out,
+      opacity 160ms ease-out;
+  }
+}
+
+[data-horizon-control] button[data-caption="true"] .horizon-caption,
+[data-horizon-control]
+  button[aria-disabled="false"][data-dismissed="false"]:focus-visible
+  .horizon-caption {
+  grid-template-columns: 1fr;
+  opacity: 1;
+}
+@media (hover: hover) {
+  [data-horizon-control]
+    button[aria-disabled="false"][data-dismissed="false"]:hover
+    .horizon-caption {
+    grid-template-columns: 1fr;
+    opacity: 1;
+  }
+}
+
 body:has(header [aria-expanded="true"], [role="dialog"], dialog[open], [data-lost])
-  [data-perspective] {
+  :is([data-perspective], [data-horizon-control]) {
   display: none;
 }
 

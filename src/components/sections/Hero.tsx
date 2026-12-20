@@ -26,7 +26,7 @@ const NAME_GRADIENTS: Record<string, string> = {
 
   // RETAINED: All other themes keep their correct, refined gradients.
   mirage: "bg-gradient-to-r from-cyan-500 to-teal-400",
-  horizon: "bg-gradient-to-r from-orange-500 via-rose-500 to-pink-600",
+  horizon: "bg-gradient-to-r from-amber-100 via-orange-300 to-rose-300",
   simple: "bg-gradient-to-r from-foreground to-foreground",
   ethereal: "bg-gradient-to-r from-pink-400 to-indigo-400",
   cyberpunk: "text-gradient-theme",

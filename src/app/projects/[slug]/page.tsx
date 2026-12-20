@@ -1,5 +1,3 @@
-import { existsSync, statSync } from "node:fs";
-import path from "node:path";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -7,37 +5,28 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { projectBodies, projects } from "#velite";
 import { GithubIcon as Github } from "@/components/icons/GithubIcon";
-import { MdxContent } from "@/components/layout/MdxContent";
+import { renderMdx } from "@/components/layout/MdxContent";
 import { ProjectJsonLd } from "@/components/seo/ProjectJsonLd";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { getProject } from "@/lib/projects";
 import { ROUTES } from "@/lib/routes";
-import { absoluteUrl } from "@/lib/site";
+import { absoluteUrl, socialCard } from "@/lib/site";
 
 interface ProjectPageProps {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }
 
-/*
- * Only the slugs in `generateStaticParams` exist. Without this, an unknown slug would render on
- * demand -- and the MDX body is read from disk at build time, so it would have nothing to read.
- */
+// Only the projects compiled by Velite have detail pages.
 export const dynamicParams = false;
 
 export async function generateMetadata({ params }: ProjectPageProps): Promise<Metadata> {
-  const resolvedParams = await params;
-  const project = getProject(
-    typeof resolvedParams?.slug === "string" ? resolvedParams.slug : undefined
-  );
+  const project = getProject((await params).slug);
   if (!project) return {};
 
-  // Covers are optional and some are 0-byte placeholders; only advertise a file that exists and
-  // has content, otherwise fall back to the static card.
-  const coverFile = project.cover ? path.join(process.cwd(), "public", project.cover) : null;
-  const coverIsReal = coverFile ? existsSync(coverFile) && statSync(coverFile).size > 0 : false;
-  const ogImage =
-    coverIsReal && project.cover ? absoluteUrl(project.cover) : absoluteUrl("/og-image.png");
+  const ogImage = project.cover
+    ? { url: absoluteUrl(project.cover), alt: project.title }
+    : socialCard;
 
   return {
     title: project.title,
@@ -47,7 +36,7 @@ export async function generateMetadata({ params }: ProjectPageProps): Promise<Me
       description: project.description || "",
       type: "article",
       url: absoluteUrl(project.url),
-      images: [{ url: ogImage }],
+      images: [ogImage],
     },
     twitter: {
       card: "summary_large_image",
@@ -64,25 +53,14 @@ export function generateStaticParams() {
 }
 
 export default async function ProjectPage({ params }: ProjectPageProps) {
-  const resolvedParams = await params;
-  const project = getProject(
-    typeof resolvedParams?.slug === "string" ? resolvedParams.slug : undefined
-  );
+  const project = getProject((await params).slug);
   if (!project) notFound();
 
-  // Spike: the body comes from the compiled collection instead of the file on disk.
-  const body = projectBodies.find(
-    (entry) => entry.slug.toLowerCase() === project.slug.toLowerCase()
-  )?.body;
+  const body = projectBodies.find((entry) => entry.slug === project.slug)?.body;
   if (!body) notFound();
 
   return (
-    /*
-     * Not a `<main>` element. `MainWrapper` in the root layout already renders the page's single
-     * `<main>`, and carries its id, aria-label and skip-link target. This was a second, nested
-     * `<main>`, which is invalid HTML and splits the landmark.
-     */
-    <div className="container mx-auto max-w-3xl py-12 md:py-20">
+    <div className="container mx-auto max-w-3xl px-5 py-12 md:py-20">
       <article>
         <ProjectJsonLd
           title={project.title}
@@ -99,16 +77,17 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
           <ArrowLeft className="h-4 w-4" />
           All Projects
         </Link>
-        <header className="mb-8">
+        <header className="mb-8 border-b pb-8">
           {project.cover && (
-            <div className="relative mb-8 aspect-video w-full overflow-hidden rounded-xl border">
+            <div className="mb-8 overflow-hidden rounded-xl border">
               <Image
                 src={project.cover}
                 alt={`${project.title} cover image`}
-                fill
-                sizes="(max-width: 768px) 100vw, 75vw"
-                className="object-cover"
-                priority
+                width={1280}
+                height={619}
+                sizes="(max-width: 768px) 100vw, 728px"
+                className="h-auto w-full"
+                preload
               />
             </div>
           )}
@@ -154,9 +133,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             )}
           </div>
         </header>
-        <div className="prose prose-lg dark:prose-invert w-full max-w-none">
-          <MdxContent code={body} />
-        </div>
+        {await renderMdx(body)}
       </article>
     </div>
   );

@@ -1,10 +1,6 @@
-// src/components/layout/MdxContent.tsx
-
 import { run } from "@mdx-js/mdx";
 import * as runtime from "react/jsx-runtime";
 
-// You can define custom components to be used inside your MDX files.
-// This allows you to style standard HTML elements or create custom interactive components.
 const components = {
   h1: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h1
@@ -14,7 +10,7 @@ const components = {
   ),
   h2: (props: React.HTMLAttributes<HTMLHeadingElement>) => (
     <h2
-      className="mt-8 mb-4 font-bold text-2xl"
+      className="mt-10 mb-3 scroll-mt-24 text-balance font-bold text-2xl tracking-tight"
       {...props}
     />
   ),
@@ -32,7 +28,7 @@ const components = {
   ),
   p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
     <p
-      className="leading-7 not-first:mt-6"
+      className="text-pretty leading-relaxed [&+p]:mt-4"
       {...props}
     />
   ),
@@ -44,13 +40,13 @@ const components = {
   ),
   ul: (props: React.HTMLAttributes<HTMLUListElement>) => (
     <ul
-      className="my-6 ml-6 list-disc [&>li]:mt-2"
+      className="my-4 ml-5 list-disc space-y-2 marker:text-primary"
       {...props}
     />
   ),
   ol: (props: React.HTMLAttributes<HTMLOListElement>) => (
     <ol
-      className="my-6 ml-6 list-decimal [&>li]:mt-2"
+      className="my-4 ml-5 list-decimal space-y-2 marker:font-semibold"
       {...props}
     />
   ),
@@ -78,11 +74,6 @@ const components = {
           decoding="async"
           className="h-auto w-full rounded-lg border"
         />
-        {props.alt && (
-          <figcaption className="mt-2 text-center text-muted-foreground text-sm">
-            {props.alt}
-          </figcaption>
-        )}
       </span>
     );
   },
@@ -93,7 +84,7 @@ const components = {
     />
   ),
   table: (props: React.HTMLAttributes<HTMLTableElement>) => (
-    <div className="my-6 w-full overflow-y-auto">
+    <div className="my-6 w-full overflow-x-auto">
       <table
         className="w-full"
         {...props}
@@ -108,13 +99,19 @@ const components = {
   ),
   th: (props: React.HTMLAttributes<HTMLTableCellElement>) => (
     <th
-      className="border px-4 py-2 text-left font-bold [[align=center]]:text-center [[align=right]]:text-right"
+      className="border bg-muted px-4 py-2 text-left font-bold [&[align=center]]:text-center [&[align=right]]:text-right"
       {...props}
     />
   ),
   td: (props: React.HTMLAttributes<HTMLTableCellElement>) => (
     <td
-      className="border px-4 py-2 text-left [[align=center]]:text-center[&[align=right]]:text-right"
+      className="border px-4 py-2 text-left [&[align=center]]:text-center [&[align=right]]:text-right"
+      {...props}
+    />
+  ),
+  pre: (props: React.HTMLAttributes<HTMLPreElement>) => (
+    <pre
+      className="my-6 overflow-x-auto rounded-lg border bg-muted p-4 text-sm [&>code]:p-0 [&>code]:font-normal"
       {...props}
     />
   ),
@@ -126,23 +123,11 @@ const components = {
   ),
 };
 
-interface MdxProps {
-  /** MDX compiled by Velite (`s.mdx()`), as a function body. */
-  code: string;
-}
-
-/**
- * Renders a project's MDX.
- *
- * Velite compiles the content during the content build (with `rehype-slug` and
- * `rehype-autolink-headings` configured there), so this only evaluates the function body with
- * the JSX runtime and renders it with the component map below. It runs on the server, at build
- * time: every page that uses it is static.
- */
-export async function MdxContent({ code }: MdxProps) {
+/** Only evaluate trusted, Velite-compiled content during static rendering or story loading. */
+export async function renderMdx(code: string) {
   const { default: Content } = await run(code, { ...runtime, baseUrl: import.meta.url });
   return (
-    <div className="prose dark:prose-invert max-w-none">
+    <div className="prose mx-auto max-w-[68ch] wrap-anywhere leading-7 sm:text-lg">
       <Content components={components} />
     </div>
   );

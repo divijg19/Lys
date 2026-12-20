@@ -5,7 +5,7 @@ Lys is a laptop-first web-based performance‑focused, multi‑aesthetic develop
 - Next.js (App Router) + React 19
 - TypeScript + strict Biome linting / formatting
 - Tailwind CSS (layered with CSS variables per theme)
-- Seven real‑time visual themes (React Three Fiber / Three.js / GLSL)
+- Seven visual themes across WebGL, Canvas 2D and CSS
 - Content sourced & prebuilt via Velite (MDX + YAML metadata)
 
 ## ✨ Features Overview
@@ -31,7 +31,7 @@ Lys is a laptop-first web-based performance‑focused, multi‑aesthetic develop
 
 ### Scripts
 
-- `bun run dev` – Dev server + Velite watch
+- `bun dev` – Dev server + Velite watch
 - `bun run build` – Clean, content build, Next production build
 - `bun run test` – Production build, then the unit suite
 - `bun run test:ci` – Unit suite with coverage thresholds
@@ -39,16 +39,18 @@ Lys is a laptop-first web-based performance‑focused, multi‑aesthetic develop
 - `bun run test:e2e:smoke` – Browser smoke test against a running server
 - `bun run test:e2e:vistas` – Theme switching, Light perspectives, star gestures, ripples and koi
 - `bun run test:e2e:cyberpunk` – Responsive harbor and fallback regression checks
-- `bun run qa` – Lint, type check, tests, build and bundle budget
+- `bun qa` – Lint, type check, tests, build and bundle budget
 
 ## 📚 Documentation
 
-| Document                             | Contents                                                                     |
-| ------------------------------------ | ---------------------------------------------------------------------------- |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | Source layout, theme system, scene deep‑dives, performance and accessibility |
-| [CONTENT.md](./CONTENT.md)           | Velite collections, the project MDX pipeline, adding a project               |
-| [DEPLOYMENT.md](./DEPLOYMENT.md)     | Environment variables, Vercel, the portfolio gateway                         |
-| [CONTRIBUTING.md](./CONTRIBUTING.md) | Workflow, standards, tests, release notes                                    |
+| Document                                  | Contents                                                                     |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| [ARCHITECTURE.md](./docs/ARCHITECTURE.md) | Source layout, theme system, scene deep‑dives, performance and accessibility |
+| [THEMES](./docs/themes/README.md)         | Seven worlds, interactions, rendering budgets and fallbacks                  |
+| [STORYBOOK](./docs/STORYBOOK.md)          | Preview controls, sections and interaction checks                            |
+| [CONTENT.md](./docs/CONTENT.md)           | Velite collections, the project MDX pipeline, adding a project               |
+| [DEPLOYMENT.md](./docs/DEPLOYMENT.md)     | Environment variables, Vercel, the portfolio gateway                         |
+| [CONTRIBUTING.md](./CONTRIBUTING.md)      | Workflow, standards, tests, release notes                                    |
 
 ## 🤝 Contributing
 

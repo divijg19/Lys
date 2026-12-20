@@ -9,7 +9,7 @@ import { AboutContent } from "./AboutContent";
 const headingGradients: Record<string, string> = {
   cyberpunk: "from-pink-500 via-yellow-300 to-cyan-400",
   ethereal: "from-pink-400 to-indigo-400",
-  horizon: "from-orange-500 via-yellow-400 to-pink-500",
+  horizon: "from-amber-100 via-orange-300 to-rose-300",
   mirage: "from-cyan-500 via-teal-400 to-purple-500",
   default: "from-primary to-accent",
 };
