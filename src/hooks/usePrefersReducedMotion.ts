@@ -5,7 +5,9 @@
  * Lightweight hook to read the user's reduced motion preference.
  * Returns true if the user requests reduced motion.
  */
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+
+export const ReduceMotion = createContext(false);
 
 export function usePrefersReducedMotion(): boolean {
   const [prefers, setPrefers] = useState(false);
@@ -19,5 +21,6 @@ export function usePrefersReducedMotion(): boolean {
     return () => mq.removeEventListener("change", handler);
   }, []);
 
-  return prefers;
+  const reduced = useContext(ReduceMotion);
+  return prefers || reduced;
 }

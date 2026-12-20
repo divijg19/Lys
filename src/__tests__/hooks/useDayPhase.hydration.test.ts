@@ -25,19 +25,30 @@ const source = readFileSync(path.resolve(process.cwd(), "src/hooks/useDayPhase.t
 describe("deriveDayPhase", () => {
   it.each([
     [0, "late-night"],
-    [5, "late-night"],
-    [6, "morning"],
+    [3, "late-night"],
+    [4, "early-morning"],
+    [7, "early-morning"],
+    [8, "morning"],
     [11, "morning"],
     [12, "afternoon"],
-    [17, "afternoon"],
-    [18, "evening"],
-    [23, "evening"],
+    [15, "afternoon"],
+    [16, "evening"],
+    [19, "evening"],
+    [20, "night"],
+    [23, "night"],
   ] as const)("maps hour %i to %s", (hour, expected) => {
     expect(deriveDayPhase(hour)).toBe(expected);
   });
 
   it("gives every phase a distinct, non-empty greeting", () => {
-    const phases: DayPhase[] = ["late-night", "morning", "afternoon", "evening"];
+    const phases: DayPhase[] = [
+      "late-night",
+      "early-morning",
+      "morning",
+      "afternoon",
+      "evening",
+      "night",
+    ];
     for (const phase of phases) {
       expect(greetingForPhase(phase).length).toBeGreaterThan(0);
     }
@@ -75,7 +86,7 @@ describe("useDayPhase source contract", () => {
   it("reads the clock in an effect and corrects on mount", () => {
     // Not merely "eventually": waiting for the first interval tick would leave a stale greeting
     // for up to a minute, which for a visitor in a different timezone is a visible bug.
-    expect(source).toMatch(/useEffect\(\(\) => \{[\s\S]*?read\(\);[\s\S]*?setInterval/);
+    expect(source).toMatch(/useEffect\(\(\) => \{[\s\S]*?setTimeout[\s\S]*?read\(\);/);
   });
 });
 
@@ -91,7 +102,7 @@ describe("useDayPhase behaviour", () => {
     [2, "late-night"],
     [9, "morning"],
     [13, "afternoon"],
-    [20, "evening"],
+    [20, "night"],
   ] as const)("reports %s for hour %i", (hour, expected) => {
     vi.setSystemTime(new Date(2024, 0, 1, hour, 0, 0));
     const { result } = renderHook(() => useDayPhase());

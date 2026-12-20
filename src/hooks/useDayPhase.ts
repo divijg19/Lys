@@ -6,10 +6,11 @@
  * phase and its associated greeting. This allows UI (Hero) and theming
  * backgrounds (e.g., HorizonScene) to stay visually and semantically in sync.
  */
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 
-export type DayPhase = "late-night" | "morning" | "afternoon" | "evening";
+import { type DayPhase, deriveDayPhase, greetingForPhase } from "@/lib/day";
 
+export { type DayPhase, deriveDayPhase, greetingForPhase };
 export interface DayPhaseInfo {
   phase: DayPhase;
   greeting: string;
@@ -21,33 +22,6 @@ export interface DayPhaseInfo {
    * See {@link useDayPhase} for why the clock cannot be read during render.
    */
   hydrated: boolean;
-}
-
-/**
- * Derive the day phase from a 24-hour hour.
- *
- * Exported for direct testing: the boundaries are the whole behaviour, and asserting them through
- * the hook would only observe whatever hour the test machine happens to be in.
- */
-export function deriveDayPhase(hour: number): DayPhase {
-  if (hour < 6) return "late-night"; // 0-5
-  if (hour < 12) return "morning"; // 6-11
-  if (hour < 18) return "afternoon"; // 12-17
-  return "evening"; // 18-23
-}
-
-/** Map a phase to its greeting. Exported for the same reason as {@link deriveDayPhase}. */
-export function greetingForPhase(phase: DayPhase): string {
-  switch (phase) {
-    case "late-night":
-      return "Haven't you slept yet? It's late!";
-    case "morning":
-      return "Good morning, let's get started!";
-    case "afternoon":
-      return "Good afternoon, hope you're doing well!";
-    case "evening":
-      return "Good evening, winding down for the day?";
-  }
 }
 
 /**
@@ -82,31 +56,31 @@ const BEFORE_HYDRATION: DayPhaseInfo = {
  * corrected immediately on mount. Consumers that render the greeting as visible text should gate
  * on `hydrated` rather than assuming the value is real.
  */
+export const PreviewTime = createContext<number | undefined>(undefined);
 export function useDayPhase(): DayPhaseInfo {
+  const minutes = useContext(PreviewTime);
   const [info, setInfo] = useState<DayPhaseInfo>(BEFORE_HYDRATION);
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
     const read = () => {
-      const hour = new Date().getHours();
+      clearTimeout(timer);
+      const now = new Date();
+      const hour = minutes === undefined ? now.getHours() : Math.floor(minutes / 60);
+      const phase = deriveDayPhase(hour);
       setInfo((prev) =>
         prev.hour === hour
           ? prev
-          : {
-              phase: deriveDayPhase(hour),
-              greeting: greetingForPhase(deriveDayPhase(hour)),
-              hour,
-              hydrated: true,
-            }
+          : { phase, hour, greeting: greetingForPhase(phase), hydrated: true }
       );
+      timer = setTimeout(read, 60000 - now.getSeconds() * 1000 - now.getMilliseconds());
     };
-
-    // Correct on mount, not after the first interval tick: up to a minute of a stale greeting is
-    // a visible bug for any visitor whose timezone differs from the host's.
     read();
-
-    const interval = setInterval(read, 60_000);
-    return () => clearInterval(interval);
-  }, []);
-
+    document.addEventListener("visibilitychange", read);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", read);
+    };
+  }, [minutes]);
   return info;
 }

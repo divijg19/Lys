@@ -48,3 +48,4 @@ CHANGELOG.md
 storybook-static
 
 .velite/
+__pycache__/

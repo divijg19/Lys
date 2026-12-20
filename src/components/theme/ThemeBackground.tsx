@@ -13,7 +13,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { type Theme, themes } from "@/lib/themes"; // The single source of truth!
 import { canUseWebGL } from "./capability";
 import { themeScenes } from "./themeScenes";
@@ -38,14 +38,18 @@ const NULL_SCENE = () => null;
  */
 function ThemeBackground() {
   const { theme: activeThemeName } = useTheme();
-  const [capability, setCapability] = useState<"off" | "webgl" | "css">();
-  useEffect(() => {
+  const [available, setAvailable] = useState<boolean>();
+  // Keep the Vista mounted across supported theme switches. An intermediate
+  // layout without its height would clamp scrollY back to Contact.
+  useLayoutEffect(() => {
     if (activeThemeName === "simple") return;
     const root = document.documentElement;
 
     const sync = () => {
-      if (root.hasAttribute("data-low-data")) return setCapability("off");
-      setCapability(canUseWebGL() ? "webgl" : "css");
+      const enabled =
+        !root.hasAttribute("data-low-data") &&
+        (activeThemeName === "horizon" || activeThemeName === "mirage" || canUseWebGL());
+      setAvailable(enabled);
     };
     sync();
     const observer = new MutationObserver(sync);
@@ -59,8 +63,8 @@ function ThemeBackground() {
   const { sceneKey, name: themeName } = currentTheme as Theme;
   const SceneComponent = themeScenes[sceneKey] ?? NULL_SCENE;
 
-  const available = capability === "webgl" || (capability === "css" && themeName === "mirage");
-  const fallbackClass = capability ? FALLBACK_GRADIENTS[themeName] : FALLBACK_GRADIENTS.light;
+  const fallbackClass =
+    available !== undefined ? FALLBACK_GRADIENTS[themeName] : FALLBACK_GRADIENTS.light;
   const needsReadabilityScrim = themeName === "horizon";
 
   return (
@@ -77,7 +81,7 @@ function ThemeBackground() {
         asynchronously never ran its initial opacity animation -- it stayed at 0.001 and
         hid every scene. The CSS fade also honours prefers-reduced-motion on its own.
       */}
-      {(available || (capability && themeName === "horizon")) && (
+      {available && (
         <div
           key={themeName}
           className="absolute inset-0 z-0 animate-fade-in"
@@ -91,7 +95,7 @@ function ThemeBackground() {
         <div
           className="absolute inset-0 z-10"
           style={{
-            backgroundColor: "hsl(var(--background) / 0.35)",
+            backgroundColor: "hsl(var(--background) / 0.57)",
             opacity: "calc(1 - var(--vista, 0))",
           }}
           aria-hidden

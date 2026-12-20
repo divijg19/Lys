@@ -21,7 +21,7 @@ import { ClientThemeBackground } from "@/components/theme/ClientThemeBackground"
 import { MotionProvider } from "@/components/theme/MotionProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { geistMono, geistSans } from "@/lib/fonts";
-import { absoluteUrl, METADATA_BASE, SITE_URL } from "@/lib/site";
+import { METADATA_BASE, SITE_URL, socialCard } from "@/lib/site";
 import { THEME_NAMES } from "@/lib/themes";
 import { cn } from "@/lib/utils";
 
@@ -41,11 +41,11 @@ export const metadata: Metadata = {
     siteName: "Divij Ganjoo's Portfolio",
     locale: "en_US",
     type: "website",
-    images: [{ url: absoluteUrl("/og-image.png") }],
+    images: [socialCard],
   },
   twitter: {
     card: "summary_large_image",
-    images: [absoluteUrl("/og-image.png")],
+    images: [socialCard],
   },
 };
 

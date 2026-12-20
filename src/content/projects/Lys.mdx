@@ -1,6 +1,6 @@
 ---
 title: "Lys"
-description: "A modern, performant personal portfolio built with a cutting-edge tech stack, designed to highlight projects, skills, and experience with clarity and style."
+description: "My personal portfolio, with illustrated scenes that follow the visitor’s local time."
 date: "2024-06-10"
 tags: ["React", "Next.js", "TypeScript", "Tailwind CSS", "MDX", "Vercel"]
 cover: /assets/images/projects/Lys.webp
@@ -9,6 +9,18 @@ liveUrl: "https://divijganjoo.me"
 
 ---
 
-## The Vision
+## A portfolio that changes through the day
 
-This portfolio was crafted to provide a professional, engaging showcase of my development work, technical skills, and achievements. The aim was to create a fast, accessible, and visually appealing site that reflects my expertise and personality, while making it easy for visitors to explore my projects and background.
+Open Lys early in the morning and the sun rises beside a stone bridge. Come back in the afternoon and a train pulls into a seaside station. I wanted a return visit to feel a little different while keeping the same projects, navigation and contact details within reach.
+
+## How the scenes work
+
+Horizon divides the day into six four-hour periods. The greeting and the landscape share a clock. You can preview another time of day without changing the greeting.
+
+- **Artwork.** Python and Pillow draw the scenery, lighting and character poses ahead of time. Each scene has a landscape composition and extra artwork for tall screens.
+- **Motion.** Canvas layers moving subjects over the scenery. The train travels as a rigid body, while the passenger animation follows the steps down to the platform.
+- **Accessibility.** Reduced motion keeps the scene still. A low-data setting lets visitors skip the animated artwork.
+
+## Publishing the work
+
+I write these project pages in MDX. Velite compiles each article separately from the short descriptions used in the project grid. Next.js renders the articles at build time, so browsing the grid doesn’t require downloading every article.

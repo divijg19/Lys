@@ -1,27 +1,28 @@
 ---
 title: "Camellia (WIP)"
-description: "A Community Skill sharing platform created with AWS, MERN and Go."
+description: "A community skill-sharing concept for finding a teacher and booking a session."
 date: "2024-06-10"
-tags: ["community", "skill sharing", "MERN", "Go", "AWS"]
+tags: ["Go", "HTMX", "Tailwind CSS", "Python", "MongoDB"]
 cover: /assets/images/projects/Camellia.png
 repository: "https://github.com/divijg19/Camellia"
 liveUrl: "https://camellia.vercel.app"
 
 ---
 
-Camellia is a community-driven skill sharing platform built using AWS for cloud infrastructure, the MERN stack (MongoDB, Express.js, React, Node.js) for the web application, and Go for backend microservices.
+## From discovery to a booking
 
-## Features
+Imagine finding someone in your community who can teach a skill you’ve always wanted to learn. Camellia explores how to take that first conversation through to a scheduled session.
 
-- User authentication and profiles
-- Skill listing and discovery
-- Real-time messaging and notifications
-- Secure file uploads with AWS S3
-- RESTful APIs with Go microservices
+The proposed flow starts with a skill listing. A learner chooses a session, the service records the booking, and both participants receive a notification.
 
-## Tech Stack
+## Designing around the booking
 
-- **Frontend:** React
-- **Backend:** Node.js, Express.js, Go
-- **Database:** MongoDB
-- **Cloud:** AWS (EC2, S3, Lambda)
+The design separates work that needs to finish immediately from work that can happen later.
+
+1. **Request a session.** The web interface uses Templ, Tailwind CSS and HTMX to send a booking request to a Go service.
+2. **Confirm the booking.** The service saves the session and coordinates notifications. MongoDB is the proposed development database.
+3. **Suggest another skill.** A separate Python service could use the booking to suggest related skills later, keeping that computation out of the confirmation step.
+
+## Project status
+
+Camellia is in the design stage. The [repository](https://github.com/divijg19/Camellia) outlines the proposed architecture and the options under consideration for deployment.
