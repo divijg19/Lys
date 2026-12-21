@@ -35,7 +35,8 @@ export function person(
   x: number,
   y: number,
   scale: number,
-  flip = false
+  flip = false,
+  shadowY = 0
 ) {
   const height = round(66 * scale);
   const width = round((44 * height) / 66);
@@ -44,7 +45,7 @@ export function person(
   c.scale(flip ? -1 : 1, 1);
   c.fillStyle = "#2215316b";
   c.beginPath();
-  c.ellipse(0, 0, 14 * scale, 3 * scale, 0, 0, PI * 2);
+  c.ellipse(0, shadowY * scale, 14 * scale, 3 * scale, 0, 0, PI * 2);
   c.fill();
   c.drawImage(
     art,
@@ -64,14 +65,15 @@ export function terrace(narrow: boolean) {
   return [[248, 254, 0.92, 0], narrow ? [195, 314, 1.17, 4.2] : [125, 310, 1.38, 4.2]];
 }
 
-export function streetPose(t: number) {
+export function streetPose(t: number, portrait = false) {
   const lap = t % 48;
   const uphill = lap >= 24;
   const time = uphill ? 48 - lap : lap;
   // Round the end of the shop along the quay before heading down the street.
   const angle = (Math.max(0, Math.min(1, (time - 2.5) / 2)) * PI) / 2;
   const approach = Math.max(0, Math.min(7, time - 4.5));
-  const depth = 6 * approach + (4 * approach ** 2) / 7 + 14 * Math.max(0, time - 11.5);
+  const near = Math.max(0, time - 11.5);
+  const depth = 6 * approach + (4 * approach ** 2) / 7 + 14 * near + (portrait ? near ** 2 : 0);
   // Ease by elapsed time, so growth doesn't accelerate with the approach.
   const far = Math.max(0, Math.min(1, (time - 2.5) / 9));
   return {
@@ -111,10 +113,10 @@ export function cafe(c: Brush, art: HTMLImageElement, t: number, p: number, narr
     const h = round(19 * (1 - x / 400));
     c.drawImage(art, x, 159, 4, h, x, 159, 4, h + round(sin(t * 2 + x * 0.06) * 1.5));
   }
-  const walker = streetPose(t);
+  const walker = streetPose(t, narrow);
   c.save();
   c.beginPath();
-  c.rect(366, 0, 274, 360);
+  c.rect(366, 0, 274, narrow ? 504 : 360);
   c.clip();
   person(
     c,

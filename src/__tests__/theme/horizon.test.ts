@@ -108,6 +108,57 @@ it("only boards at rest and clears the final coach before the next approach", ()
   expect(trainPose(65.99).x - 3 * coachLength).toBeGreaterThanOrEqual(640);
   expect(trainPose(66).x + 64).toBeLessThan(0);
 });
+it("takes the portrait platform in opposite directions with no visible turnaround", () => {
+  let previous = passengerPose(0, false, true);
+  for (let i = 1; i <= 320; i++) {
+    const out = passengerPose(i / 32, false, true);
+    const back = passengerPose(i / 32, true, true);
+    expect([out.x, out.y, out.scale]).toEqual([back.x, back.y, back.scale]);
+    expect(Math.hypot(out.x - previous.x, out.y - previous.y)).toBeLessThan(2);
+    if (out.x > 50) {
+      expect((out.frame + back.frame) % 12).toBe(0);
+      const shoes = railY(286) + out.y - 5 * out.scale;
+      expect(shoes).toBeGreaterThan(railY(286 + out.x) + 26);
+    }
+    previous = out;
+  }
+  expect(286 + previous.x - 19 * previous.scale).toBeGreaterThan(scenes.afternoon.center + 160);
+});
+
+it("clears both extended foregrounds before the walkers reset", () => {
+  const bakery = streetPose(24, true);
+  expect(bakery.y - 63 * bakery.scale).toBeGreaterThan(504);
+  const beach = beachWalk(47);
+  expect(beach.y - 63 * beach.scale).toBeGreaterThan(504);
+});
+
+it.each(["morning", "evening"] as const)(
+  "joins both %s portrait exposures to the landscape without a gap",
+  async (phase) => {
+    const sky = await sharp(`public/themes/horizon/${phase}-sky.webp`)
+      .extract({ left: 320, top: 360, width: 320, height: 288 })
+      .ensureAlpha()
+      .raw()
+      .toBuffer();
+    const { data, info } = await sharp(`public/themes/horizon/${phase}.webp`)
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect(sky.every((value, i) => i % 4 !== 3 || value === 255)).toBe(true);
+    for (const [row, start] of [
+      [359, 0],
+      [info.height - 1, 144],
+    ]) {
+      let matches = 0;
+      for (let x = 0; x < 320; x++) {
+        const above = 640 * row + scenes[phase].center - 160 + x;
+        if (data.readUInt32BE(4 * above) === sky.readUInt32BE(4 * (320 * start + x))) matches++;
+      }
+      expect(matches).toBeGreaterThan(160);
+    }
+  }
+);
+
 it("crosses each tread in order and leaves the frame before reversing", () => {
   for (const inward of [false, true]) {
     let prev = passengerPose(0, inward);

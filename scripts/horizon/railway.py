@@ -142,7 +142,7 @@ def railway(night):
         if night
         else ["085fba", "2eb8ee", "fff9c2", "9cdaf3", "fffee5"],
         night,
-    )
+    ).save(name + "-sky")
     a = Art(640, 904)
     rng.seed(119)
     shadow = "131229" if night else "25334a"

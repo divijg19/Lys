@@ -188,10 +188,12 @@ def frame(phase, sky):
         a.path("f8c380", (90, 72), (131, 72), (119, 60), w=4)
         a.path("f8c380", (131, 72), (119, 84), w=4)
     elif phase == "morning":
-        a.poly("372235", (0, 0), (108, 0), (206, 157), (0, 161))
-        for u in range(-47, 116, 14):
-            a.path("b44835", (u, 0), (u + 87, 151), w=9)
-        lantern(a, 45, 67)
+        from bakery import upper_storey
+
+        top = Art(320, 288)
+        top.im.paste(a.im)
+        upper_storey(top)
+        return top, b
     # Leave the overlap transparent where the coastal paths meet the crop.
     if phase != "evening":
         b.grad(36 if phase == "night" else 29, 151, p[1], p[0])
@@ -211,9 +213,7 @@ def frame(phase, sky):
             a.oval("ffe785", x, y + 14, 4, 6)
     else:
         for x in range(-15, 353, 41):
-            if phase == "morning" and x < 200:
-                foliage(a, x, 131, p)
-            elif x < 38 or x > 274:
+            if x < 38 or x > 274:
                 a.path(p[0], (0 if x < 38 else 320, 0), (x, 67), w=13)
                 foliage(a, x, 50, p)
     if phase == "night":
@@ -228,24 +228,26 @@ def frame(phase, sky):
                 foliage(b, x, 51, p)
         return a, b
     if phase == "evening":
-        b.grad(36, 144, "994f53", "51203c")
+        # Let the shrubs below the bench recede along the right edge.
+        b.box("ee8156", 0, 36, 320, 144)
         for j in range(310):
-            b.box(pick(["d37051", "79324b"]), r(0, 319), r(36, 179), r(1, 5))
+            b.box(pick(["c35951", "f99a62"]), r(0, 319), r(36, 179), 1 + r(1, 5) // 4)
+        shrubs = Art(320, 180)
         for x in range(205, 350, 34):
-            foliage(b, x, 61, p)
-            foliage(b, x - 30, 143, p)
-        # In portrait the terrace ends above the crop. Follow the sand
-        # below its steps instead of introducing a second detached railing.
-        for i in range(9):
-            x, y = 26 + i * 12, 55 + i * 15
-            x += (-1) ** i * 7
-            b.oval("713542", x, y, 3, 5)
-            b.path("bf6951", (x - 3, y + 3), (x, y + 5), (x + 3, y + 3))
+            foliage(shrubs, x, 61, p)
+            foliage(shrubs, x - 30, 143, p)
         sand = Random("evening-sand")
-        for x in range(180):
-            for y in range(16, 36):
-                if sand.randrange(20) < y - 16:
-                    b.box("994f53", x, y)
+        for y in range(36, 180):
+            for _ in range(15):
+                b.box(
+                    sand.choice(["f99a62", "c35951", "ae4849"]),
+                    sand.randrange(320),
+                    y,
+                    sand.randint(1, 1 + (y - 36) // 60),
+                )
+            edge = 265 + (y - 36) ** 2 // 55 + sand.randrange(5)
+            if edge < 320:
+                b.im.alpha_composite(shrubs.im.crop((edge, y, 320, y + 1)), (edge, y))
         return a, b
     for x in range(-10, 352, 40):
         foliage(b, x, 50, p)
@@ -260,27 +262,6 @@ def frame(phase, sky):
             b.box("806182" if dark else "d89a5c", 0, y, 320, 3)
             for x in [37, 270]:
                 b.oval("4e4358", x, y + 7, 3, 3)
-    if phase == "morning":
-        b.box("542238", 0, 31, 320, 149)
-        for j in range(6):
-            b.box("933637", 0, 40 + j * 26, 320, 22)
-            b.box("c2583c", 0, 40 + j * 26, 320, 3)
-        for x in range(0, 320, 36):
-            foliage(b, x, 26, p)
-            for _ in range(15):
-                u, v = x + r(-17, 19), r(12, 55)
-                b.oval(pick(rose), u, v, 4, 4)
-                b.box("fff7bc", u, v, 2, 2)
-        # Small bronze wheat medallion set into the flower box.
-        for radius, col in [(44, ink), (40, "c57544"), (37, "653237")]:
-            b.oval(col, 161, 119, radius, radius)
-        for dx in [-1, 0, 1]:
-            b.path("ffb25b", (161, 147), (161 + dx * 16, 96), w=2)
-            for j in range(4):
-                u = 161 + dx * (16 - 2 * j)
-                b.path("ffd890", (u, 99 + j * 7), (u - 5, 95 + j * 7), w=3)
-                b.path("ffd890", (u, 99 + j * 7), (u + 5, 95 + j * 7), w=3)
-        return a, b
     if phase == "early-morning":
         for x in range(0, 320, 6):
             u = x + r(-15, 16)

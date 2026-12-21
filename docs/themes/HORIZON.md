@@ -43,9 +43,13 @@ affected pairs. Finish exporting before starting either build, which copies
 the public directory.
 
 The 32-bit-era illustrations use a 640 × 360 pixel grid independent of DPR.
-Each lossless WebP sky atlas packs two 320 × 180 portrait extensions under
-the sky and a 256 × 648 passage to its right. The 320 × 648 portrait view
-overlaps those extensions with the scene by 36 pixels. The river adds 30
+Each lossless WebP sky atlas packs portrait extensions under the sky and
+a 256 × 648 passage to its right. The 320 × 648 portrait view normally uses
+two 320 × 180 extensions with 36 pixels of overlap. The bakery projects the
+upper storey behind the sign and covers the first 48 rows of the canopy.
+The street and evening beach each store two 320 × 144 ground exposures at
+x=320, rows 360 and 504. Paint these before the walkers and footprints.
+The river adds 30
 wheel poses at row 424. Its lanterns at row 360 occlude the walker along
 the curved parapet. The lane turns over the second pier and rises into the
 gate at x=297. Columns 366–626 beside the lanterns hold the projected
@@ -82,7 +86,9 @@ into the coach at row 720. Each coach advances by the same integer
 translation, 264 pixels apart. The suspended clock follows the scene minute
 in both periods. Only moving door leaves need separate
 column offsets. The doors stay fully open from animation seconds 3 to 23.
-Rows 3 and 4 contain the stair poses; each tread takes 0.7 seconds. Inspect
+Rows 3 and 4 contain the stair poses; each tread takes 0.7 seconds. In portrait
+the passengers cross the safety strip and follow the platform's 1:8 slope
+through the right edge. Boarding reverses both route and stride. Inspect
 the threshold at 4.5 and 21.5, departure at 25–49 and approach at 80–92.
 
 The Vista removes the readability scrim. Inspect the [Storybook](../STORYBOOK.md)

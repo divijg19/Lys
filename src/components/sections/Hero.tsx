@@ -1,7 +1,6 @@
 "use client";
 
 import { ArrowRight } from "lucide-react";
-import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { memo, useEffect, useState } from "react";
@@ -13,10 +12,6 @@ import { useTheme } from "@/hooks/useTheme";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { HERO_SOCIALS, HERO_STACK_RIBBONS, HERO_TAGLINES } from "./Hero.data";
-
-const HeroAnimated = dynamic(() => import("./HeroAnimated").then((m) => m.HeroAnimated), {
-  ssr: false,
-});
 
 // --- ACCESSIBILITY-FIRST NAME GRADIENTS (FINAL VERSION) ---
 const NAME_GRADIENTS: Record<string, string> = {
@@ -32,19 +27,15 @@ const NAME_GRADIENTS: Record<string, string> = {
   cyberpunk: "text-gradient-theme",
 };
 
-// Local fade variants replaced by shared presets (fadeUp + staggerContainer)
-
 import { useDayPhase } from "@/hooks/useDayPhase";
-import { useSectionMotion } from "@/hooks/useSectionMotion";
 
 export function Hero() {
   const reduceMotion = usePrefersReducedMotion();
-  const sectionMotion = useSectionMotion();
   const { theme, isMounted } = useTheme();
   const { greeting, hydrated: clockHydrated } = useDayPhase();
   const taglines = HERO_TAGLINES as readonly string[];
   const [taglineIndex, setTaglineIndex] = useState(0);
-  const [typedTagline, setTypedTagline] = useState("");
+  const [typedTagline, setTypedTagline] = useState<string>(HERO_TAGLINES[0]);
   const [isDeleting, setIsDeleting] = useState(false);
   const currentTaglineLabel = taglines[taglineIndex] ?? bio.tagline ?? "";
   /*
@@ -113,25 +104,10 @@ export function Hero() {
     ? NAME_GRADIENTS[theme.name] || "text-foreground"
     : "text-foreground";
 
-  if (sectionMotion) {
-    return (
-      <HeroAnimated
-        greeting={greeting}
-        greetingReady={clockHydrated}
-        nameGradientClass={nameGradientClass}
-        tagline={displayedTagline}
-        taglineLabel={currentTaglineLabel}
-        stackRibbons={[...HERO_STACK_RIBBONS]}
-        reduceMotion={reduceMotion}
-        showCaret={showCaret}
-      />
-    );
-  }
-
   return (
     <section
       data-section="hero"
-      className="flex min-h-[90vh] items-center justify-center px-4 py-16"
+      className="flex min-h-[90vh] items-start justify-center px-4 py-16 md:items-center"
       aria-label="Hero section"
     >
       <div className="flex w-full max-w-7xl flex-col items-center gap-6 text-center lg:flex-row lg:items-start lg:justify-center lg:gap-14 lg:text-left">
@@ -203,9 +179,9 @@ const HeroContent = memo(
           </div>
         </div>
 
-        <div className="mt-1 flex h-10 flex-row items-center">
+        <div className="mt-1 flex h-16 flex-row items-center sm:h-10 lg:max-xl:h-18">
           <h2
-            className="font-semibold text-2xl text-primary md:text-3xl"
+            className="font-semibold text-2xl text-primary max-[360px]:text-xl md:text-3xl"
             aria-label={ariaLabel}
           >
             {tagline}

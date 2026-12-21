@@ -163,10 +163,19 @@ class Art:
         atlas.im.alpha_composite(self.im)
         top, bottom = frame(name, p[0])
         atlas.im.alpha_composite(top.im, (0, 360))
-        atlas.im.alpha_composite(bottom.im, (320, 360))
+        if name == "evening":
+            atlas.ground(name, bottom.im.crop((0, 36, 320, 180)))
+        else:
+            atlas.im.alpha_composite(bottom.im, (320, 360))
         atlas.im.alpha_composite(passage(name).im, (640, 0))
-        atlas.save(name + "-sky")
         rng.setstate(state)
+        return atlas
+
+    def ground(self, phase, strip):
+        """Pack both exposures of the walkable 320 × 144 portrait foreground."""
+        from light import exposure
+
+        self.im.paste(exposure(strip, phase, offset=360), (320, 360))
 
     def ridge(self, y, amp, c, shift=0):
         h = 0

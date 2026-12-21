@@ -43,14 +43,17 @@ export function compose(
     const left = Math.round(((640 - width) * (scenes[phase].center - 160)) / 320);
     c.save();
     c.translate(-left + shift, offset);
-    const start = left - shift;
+    // Keep the bakery roof attached to the façade during a pan.
+    const start = phase === "morning" ? left : left - shift;
     if (phase === "early-morning" || phase === "evening")
       solarSky(c, phase === "early-morning", minutes % 240);
     if (portrait) c.drawImage(art.sky, 0, 360, 320, 144, start, -144, 320, 144);
-    paint(c, art, phase, minutes, t, portrait, cropTop);
+    paint(c, art, phase, minutes, t, portrait ? left : undefined, cropTop);
     if (portrait) {
-      c.drawImage(art.sky, 0, 504, 320, 36, start, 0, 320, 36);
-      c.drawImage(art.sky, 320, 360, 320, 180, start, 324, 320, 180);
+      const overlap = phase === "morning" ? 48 : 36;
+      c.drawImage(art.sky, 0, 504, 320, overlap, start, 0, 320, overlap);
+      if (phase !== "morning" && phase !== "evening")
+        c.drawImage(art.sky, 320, 360, 320, 180, start, 324, 320, 180);
     }
     c.restore();
   }

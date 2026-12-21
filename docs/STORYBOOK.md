@@ -41,6 +41,9 @@ an isolated theme storage key and a deterministic local-time override.
   the terrace guides mark the seat contacts and curb. In Station comparison,
   drag progress to reveal Late Night over Afternoon at the same animation
   second. Both Composition and Station comparison support portrait.
+  **Portrait Alighting** and **Portrait Boarding** follow the platform route.
+  **Bakery Street** and **Beach Departure** show the walkers crossing the
+  lower edge of the landscape into the portrait foreground.
 - **Horizon art review** includes presets for Alighting and Boarding at
   half speed, the Reader and Coffee Break in portrait, and Passenger Poses
   with onion skinning, including both stair sequences. **Stair Contacts**

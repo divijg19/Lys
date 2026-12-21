@@ -23,16 +23,23 @@ export function trainPose(seconds: number) {
 
 // Seconds measured outward from the carriage interior. Reverse the route
 // for boarding, keeping the same tread contacts in both directions.
-export function passengerPose(seconds: number, inward: boolean) {
+export function passengerPose(seconds: number, inward: boolean, portrait = false) {
   const row = inward ? 1 : 0;
   const entry = Math.min(1, seconds / 1.5);
   if (seconds < 1.9) {
     const x = -40 * (1 - ease(entry));
-    return { row, x, y: -19, scale: 1, frame: entry === 1 ? 12 : stride(inward ? -x : 40 + x) };
+    const walked = inward ? -x : 40 + x;
+    return {
+      row,
+      x,
+      y: -19,
+      scale: 1,
+      frame: entry === 1 ? 12 : stride(portrait ? walked / 0.55 : walked),
+    };
   }
   if (seconds < 4.3) {
     const step = (seconds - 1.9) / 0.7;
-    const frame = Math.min(13, round(step * 4));
+    const frame = Math.min(portrait ? 12 : 13, round(step * 4));
     return {
       row: row + 3,
       x: Math.min(9, step * 3),
@@ -42,6 +49,23 @@ export function passengerPose(seconds: number, inward: boolean) {
     };
   }
   const t = seconds - 4.3;
+  if (portrait) {
+    // Follow the open platform to the right, clear of the luggage and hedge.
+    // Integrate the projected scale so each planted shoe travels a constant
+    // distance in sprite space. The platform poses use 0.55 horizontal reach.
+    const walked = 34 * (t - 0.32 * (1 - Math.exp(-t / 0.32)));
+    const scale = Math.exp(walked / 600);
+    const across = 600 * (scale - 1);
+    const beat = stride(walked / 0.55);
+    return {
+      row,
+      x: 9 + across,
+      // Cross the safety strip, then walk parallel to the 1:8 platform edge.
+      y: 11 + across / 8 + 34 * (1 - Math.exp(-across / 22)),
+      scale,
+      frame: walked < 1 ? 12 : inward ? (12 - beat) % 12 : beat,
+    };
+  }
   const distance = (23 * t * t) / (t + 0.4) + 3.5 * t * t;
   const scale = 1 + distance / 300;
   const walked = 300 * Math.hypot(1, 0.6) * Math.log(scale);
@@ -174,7 +198,8 @@ export function railway(
   for (const inward of [false, true]) {
     const seconds = inward ? 51 - pose.t : pose.t - 31;
     if (seconds < 0 || seconds >= 10) continue;
-    const passenger = passengerPose(seconds, inward);
+    const portrait = c.canvas.height > 360;
+    const passenger = passengerPose(seconds, inward, portrait);
     const sill = pose.x - 54;
     c.save();
     if (seconds < 1.9) {
@@ -189,7 +214,9 @@ export function railway(
       passenger.frame,
       sill + passenger.x,
       railY(sill) + passenger.y,
-      passenger.scale
+      passenger.scale,
+      false,
+      portrait ? -5 : 0
     );
     c.restore();
   }

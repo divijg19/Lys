@@ -164,7 +164,11 @@ function Review({
             if (stationTime >= 31 && stationTime <= 51) {
               const sill = x - 54;
               const inward = stationTime >= 41;
-              const passenger = passengerPose(inward ? 51 - stationTime : stationTime - 31, inward);
+              const passenger = passengerPose(
+                inward ? 51 - stationTime : stationTime - 31,
+                inward,
+                tall
+              );
               c.strokeRect(sill - 15, railY(sill) - 86, 31, 67);
               for (let j = 0; j <= 3; j++) {
                 c.moveTo(sill - 16, railY(sill) - 23 + j * 10);
@@ -236,12 +240,12 @@ function Review({
               c.lineTo(x, y);
             }
             c.moveTo(366, 194);
-            for (let time = 1.1; time < 18; time += 0.25) {
-              const { x, y } = streetPose(time);
+            for (let time = 1.1; time < 24; time += 0.25) {
+              const { x, y } = streetPose(time, tall);
               c.lineTo(x, y);
             }
             for (const time of [3, 7, 11.65, 15]) {
-              const { x, y, scale } = streetPose(time);
+              const { x, y, scale } = streetPose(time, tall);
               c.strokeRect(x - 14 * scale, y - 58 * scale, 28 * scale, 58 * scale);
             }
             for (const [x, y, s] of terrace(tall)) {
@@ -250,7 +254,8 @@ function Review({
             }
             for (const slope of [-0.83, -0.78, -0.74]) {
               c.moveTo(400, 161);
-              c.lineTo(400 + 199 * slope, 360);
+              const bottom = tall ? 504 : 360;
+              c.lineTo(400 + (bottom - 161) * slope, bottom);
             }
             for (let x = -160; x <= 960; x += 80) {
               c.moveTo(400, 161);
@@ -404,6 +409,18 @@ export const MillRoof: Story = { args: { minutes: 392, seconds: 4, zoom: 2, guid
 export const StairContacts: Story = { args: { seconds: 4.5, guides: true, speed: 0.25, zoom: 2 } };
 export const Terrace: Story = { args: { minutes: 1065, seconds: 6, guides: true, zoom: 2 } };
 export const BeachLanding: Story = { args: { minutes: 1132, portrait: true, speed: 0.5 } };
+export const BeachDeparture: Story = {
+  args: { minutes: 1132, seconds: 18, portrait: true, speed: 1 },
+};
+export const BakeryStreet: Story = {
+  args: { minutes: 585, seconds: 14, portrait: true, speed: 1 },
+};
+export const PortraitAlighting: Story = {
+  args: { minutes: 855, seconds: 3, portrait: true, speed: 0.5 },
+};
+export const PortraitBoarding: Story = {
+  args: { minutes: 100, seconds: 13, portrait: true, speed: 0.5 },
+};
 export const LighthouseWalk: Story = { args: { minutes: 1340, guides: true, zoom: 2 } };
 export const MoonlitPortrait: Story = { args: { minutes: 1340, portrait: true, speed: 0.5 } };
 export const CloudStudies: Story = {

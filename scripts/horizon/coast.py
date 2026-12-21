@@ -18,7 +18,7 @@ def coast(night):
         if night
         else ["553074", "e85774", "ffbc51", "944777", "ffaf70"],
         night,
-    )
+    ).save(name + "-sky")
     a = Art()
     y = 175
     a.water(

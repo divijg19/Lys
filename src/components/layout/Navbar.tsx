@@ -6,7 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 import { PortfolioSwitcher, PortfolioSwitcherLinks } from "@/components/layout/PortfolioSwitcher";
-import { ThemeToggle } from "@/components/theme/ThemeToggle";
+import { CurrentTheme, ThemeToggle } from "@/components/theme/ThemeToggle";
 import { useIsDesktopViewport } from "@/hooks/useIsDesktopViewport";
 import { useScroll } from "@/hooks/useScroll";
 import { useTheme } from "@/hooks/useTheme";
@@ -48,15 +48,11 @@ export function Navbar() {
     <header>
       <nav
         className={cn(
-          // --- Core Layout Strategy for a Balanced, Compact Feel ---
-          // 1. `w-auto`: The navbar shrinks to the width of its content.
-          // 2. `justify-center`: All content blocks are centered within the navbar.
-          // 3. `gap-x-4` & `md:gap-x-6`: Creates a healthy, responsive space BETWEEN the main groups.
-          // 4. `px-4`: Provides the essential padding at the far ends, giving the corner elements breathing room.
-          // `w-max`, not `w-auto`: a fixed element with `left-1/2` shrink-to-fits against half the
-          // viewport, which squeezed the links into two lines at 1280 and 1440.
-          "-translate-x-1/2 fixed top-4 left-1/2 z-50 flex w-max max-w-[calc(100vw-2rem)] items-center justify-center gap-x-4 px-4",
-          "rounded-full border border-border/20 bg-background/80 py-2 shadow-lg backdrop-blur-lg md:gap-x-6",
+          // Reserve the mobile menu width while the header HTML is streaming.
+          "-translate-x-1/2 fixed top-4 left-1/2 z-50 flex w-82 max-w-[calc(100vw-2rem)] items-center justify-between md:w-max md:justify-center",
+          // The full desktop gaps need about 755px plus the viewport gutters.
+          "gap-x-2 px-2 min-[22.5rem]:px-4 md:gap-x-3 min-[50rem]:gap-x-6",
+          "rounded-full border border-border/20 bg-background/80 py-2 shadow-lg backdrop-blur-lg",
           "transform-gpu transition-transform duration-700 ease-out",
           scrolledDown ? "-translate-y-28" : "translate-y-0"
         )}
@@ -77,7 +73,7 @@ export function Navbar() {
         </div>
 
         {/* --- Right Group --- */}
-        <div className="flex items-center justify-end gap-x-1">
+        <div className="flex min-w-0 items-center justify-end gap-x-1">
           <ThemeToggle />
           <MobileNavToggle
             isMenuOpen={isMenuOpen}
@@ -97,11 +93,10 @@ export function Navbar() {
 
 // --- Sub-component: Theme Cycle Icon ---
 function ThemeCycleIcon() {
-  const { cycleTheme, theme, isMounted } = useTheme();
+  const { cycleTheme } = useTheme();
 
   return (
     <button
-      key={isMounted ? theme.name : "placeholder"}
       type="button"
       onClick={cycleTheme}
       aria-label="Cycle to next theme"
@@ -112,18 +107,8 @@ function ThemeCycleIcon() {
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
       )}
     >
-      <span
-        key={isMounted ? theme.name : "icon-placeholder"}
-        className="absolute text-foreground animate-slot-in"
-      >
-        {isMounted ? (
-          <theme.icon
-            className="h-5 w-5 text-foreground"
-            aria-hidden="true"
-          />
-        ) : (
-          <div className="h-5 w-5" />
-        )}
+      <span className="absolute text-foreground">
+        <CurrentTheme />
       </span>
     </button>
   );
@@ -134,7 +119,7 @@ function DesktopNav() {
   const pathname = usePathname();
   return (
     <nav>
-      <ul className="flex items-center gap-x-2">
+      <ul className="flex items-center gap-x-2 whitespace-nowrap">
         {NAV_LINKS.map((link) => (
           <li key={link.href}>
             <Link
