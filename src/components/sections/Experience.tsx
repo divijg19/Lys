@@ -1,20 +1,10 @@
 "use client";
 
 import { Briefcase, GraduationCap } from "lucide-react";
-import dynamic from "next/dynamic";
 import { resume } from "#velite";
 import { Badge } from "@/components/ui/Badge";
 import { useSectionMotion } from "@/hooks/useSectionMotion";
 import { cn } from "@/lib/utils";
-
-// Using shared fadeUp variant + reduced motion gating.
-
-const ExperienceAnimated = dynamic(
-  () => import("./ExperienceAnimated").then((m) => m.ExperienceAnimated),
-  {
-    ssr: false,
-  }
-);
 
 function StaticTimelineItem({
   item,
@@ -66,14 +56,11 @@ function StaticTimelineItem({
 }
 
 export function Experience() {
-  const sectionMotion = useSectionMotion();
-
-  if (sectionMotion) {
-    return <ExperienceAnimated />;
-  }
+  const sectionRef = useSectionMotion();
 
   return (
     <section
+      ref={sectionRef}
       className="mx-auto w-full max-w-5xl px-4 py-16"
       data-section="experience"
     >

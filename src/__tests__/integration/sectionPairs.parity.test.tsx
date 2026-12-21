@@ -1,28 +1,11 @@
-import { cleanup, render, waitFor } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { act, cleanup, render } from "@testing-library/react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { About } from "@/components/sections/About";
 import { Contact } from "@/components/sections/Contact";
 import { Experience } from "@/components/sections/Experience";
 import { Hero } from "@/components/sections/Hero";
-
-/**
- * Structural parity between the plain and animated branches of every section pair.
- *
- * Each section parent (`About`, `Hero`, `Contact`, ...) branches on `useSectionMotion()`: the
- * plain path renders in tests and for reduced-motion visitors, the animated path is what a
- * normal browser gets. The two branches are separate markup -- three of the six `*Animated`
- * components re-implement their content instead of sharing it -- so they can and did drift apart.
- * Four shipped bugs came from exactly that: `ProjectList` losing the `preventDefault()` its
- * siblings had, `AboutAnimated` never receiving `headingAs` (two `<h1>` on the home page), and
- * two more from v0.2.4's duplicated close/scroll logic.
- *
- * The contract asserted here: for every pair, the two branches expose the same *semantic
- * surface* -- heading levels and text, links and their targets, buttons, form fields, labels,
- * image alts, list contents and section landmarks. Styling is deliberately out of scope (the
- * animated branch exists to differ in motion), as are raw `useId` values, which legitimately
- * differ between two separate renders and are therefore normalised to positional ids.
- */
 
 const originalMatchMedia = window.matchMedia;
 
@@ -108,82 +91,38 @@ function signature(root: HTMLElement): Record<string, string[]> {
   };
 }
 
-type Pair = {
-  name: string;
-  element: ReactElement;
-  /**
-   * Selects markup only the animated branch produces. Framer Motion writes `initial` styles
-   * inline, and the plain branches contain no inline styles at all (verified), so an inline
-   * `style` attribute is a clean animated-branch signal. Experience uses its explicit
-   * `-animated` data attribute instead.
-   */
-  animatedMarker: string;
-};
-
-const pairs: Pair[] = [
-  {
-    name: "About (h1 default)",
-    element: <About />,
-    animatedMarker: 'section[data-section="about"][style]',
-  },
-  {
-    // The home page passes headingAs="h2". The #252 bug was exactly this: the animated branch
-    // silently kept the default <h1>, so testing only the default would miss it.
-    name: "About (h2 as on home)",
-    element: <About headingAs="h2" />,
-    animatedMarker: 'section[data-section="about"][style]',
-  },
-  {
-    name: "Hero",
-    element: <Hero />,
-    // `staggerContainer` has no visual props of its own, so the hero root itself may carry no
-    // style -- its fade-up children do.
-    animatedMarker: 'section[data-section="hero"] [style], section[data-section="hero"][style]',
-  },
-  {
-    name: "Contact",
-    element: <Contact />,
-    animatedMarker: 'section[data-section="contact"][style]',
-  },
-  {
-    name: "Experience",
-    element: <Experience />,
-    animatedMarker: '[data-section="experience-heading-animated"]',
-  },
-];
-
-async function capturePlain(pair: Pair): Promise<Record<string, string[]>> {
-  forceReducedMotion();
-  const { container } = render(pair.element);
-  // The plain branch must not match the animated marker -- otherwise "waiting for the marker"
-  // below would silently capture the plain markup and compare it with itself.
-  expect(container.querySelector(pair.animatedMarker)).toBeNull();
-  const sig = signature(container);
-  cleanup();
-  return sig;
-}
-
-async function captureAnimated(pair: Pair): Promise<Record<string, string[]>> {
-  allowMotion();
-  const { container } = render(pair.element);
-  // First paint is still plain (`useMounted` starts false); the effect flips the gate and the
-  // dynamic chunk resolves, replacing the subtree. Wait until animated-only markup exists.
-  await waitFor(() => expect(container.querySelector(pair.animatedMarker)).not.toBeNull(), {
-    timeout: 4000,
-    interval: 25,
-  });
-  const sig = signature(container);
-  cleanup();
-  return sig;
-}
-
-describe("plain/animated pair parity", () => {
-  for (const pair of pairs) {
-    it(`${pair.name}: both motion branches expose the same semantic structure`, async () => {
-      const plain = await capturePlain(pair);
-      const animated = await captureAnimated(pair);
-
-      expect(animated).toEqual(plain);
+describe("section hydration", () => {
+  for (const [name, element] of [
+    ["About", <About key="About" />],
+    [
+      "Home About",
+      <About
+        key="Home About"
+        headingAs="h2"
+      />,
+    ],
+    ["Hero", <Hero key="Hero" />],
+    ["Contact", <Contact key="Contact" />],
+    ["Experience", <Experience key="Experience" />],
+  ] as const) {
+    it(`${name} keeps the server section and heading when motion is enabled`, async () => {
+      forceReducedMotion();
+      const plain = signature(render(element).container);
+      cleanup();
+      allowMotion();
+      const container = document.createElement("div");
+      container.innerHTML = renderToString(element);
+      const section = container.querySelector("section");
+      const heading = container.querySelector("h1,h2");
+      expect(heading).toBeTruthy();
+      const root = await act(async () => hydrateRoot(container, element));
+      try {
+        expect(container.querySelector("section")).toBe(section);
+        expect(container.querySelector("h1,h2")).toBe(heading);
+        expect(signature(container)).toEqual(plain);
+      } finally {
+        await act(async () => root.unmount());
+      }
     });
   }
 });

@@ -3,6 +3,7 @@
 from math import cos, sin
 
 from art import Art, ink, leaf, mix, pick, r, rng, rose
+from light import exposure
 from people import people
 
 
@@ -249,11 +250,35 @@ def baker(a, frame):
     a.path("ea8d5b", (x - 9, y + 14), (x - 7, y + 21), (x + 11, y + 14 + frame), w=4)
 
 
+def upper_storey(a):
+    # The street vanishing point in the portrait crop is (400-132, 161+144).
+    wall = Art(294, 208)
+    wall.im.paste(
+        building(294, "f6b865").im.crop((0, 0, 294, 128)).resize((294, 208), 0)
+    )
+    a.facade(wall, -1, 130, (268, 305))
+    for x, y, w in [(52, 25, 17), (96, 84, 11)]:
+        a.box("983e36", x, y, w, 36)
+        a.box("ed8751", x, y, w * 0.65, 36)
+        a.box(ink, x - 2, y - 4, w + 4, 5)
+        a.box("ffbd6b", x - 2, y - 5, w + 4, 2)
+    for x in range(137):
+        y = round(1.14 * x)
+        h = round(26 * (1 - x / 268))
+        a.box("592337", x, y - h, 1, h + 6)
+        for j in range(4):
+            v = y - h + j * h // 4
+            a.box("b44031", x, v, 1, h // 4 - 1)
+            if (x + j * 3) % 8:
+                a.box("ff9152", x, v, 1, 2)
+        a.box("ffc065", x, y, 1, 2)
+
+
 def bakery():
     rng.seed(79)
     sky = Art()
-    sky.sky("morning", ["1c76c5", "6bcbef", "fffbc6", "b4e5f3", "fffde5"])
-    a = Art()
+    sky = sky.sky("morning", ["1c76c5", "6bcbef", "fffbc6", "b4e5f3", "fffde5"])
+    a = Art(640, 504)
     for j, c in enumerate(["8dbac7", "64a2b2", "438e8b"]):
         a.ridge(120 + j * 14, 21 - j * 5, c, j * 0.6)
     a.houses(145, 230, 590, ["715c67", "ffd790", "ce6044", "fff4bc"], 6)
@@ -272,7 +297,7 @@ def bakery():
             a.d.arc((x + 2, 172 + i, x + 37, 197 + i), 180, 360, fill="#ad6850")
     a.box("e1a46b", 305, 169, 220, 5)
     a.box("683b49", 305, 168, 220)
-    a.box("84535a", 0, 194, 640, 166)
+    a.box("84535a", 0, 194, 640, 310)
     van = (400, 161)
 
     def project(slope, y):
@@ -280,7 +305,7 @@ def bakery():
 
     y = 194
     row = 0
-    while y < 360:
+    while y < 504:
         h = 2 + (y - 194) // 11
         w = int(1.55 * h)
         for x in range(-r(1, w), 640, w):
@@ -314,12 +339,16 @@ def bakery():
                     )
             for j in range(h // 3):
                 a.box(mix(c, ink, 0.12), u + r(1, w - 2), y + r(1, h - 1), r(1, 3))
+        if y < 360 <= y + h:
+            # Extra courses must not advance the landscape's scenery seed.
+            state = rng.getstate()
         y += h
         row += 1
+    rng.setstate(state)
     # Raised apron and a gutter of smaller setts on the street side.
     y = 194
     row = 0
-    while y < 360:
+    while y < 504:
         bottom = y + max(3, round((y - 161) ** 2 * 0.00075))
         for v in range(y, bottom):
             edge = project(-0.78, v)
@@ -342,6 +371,11 @@ def bakery():
         for j in range(120):
             u, v = x + r(-87, 84), y + r(-21, 21)
             a.wash("42264b55", [(u, v), (u + 9, v - 3), (u + 16, v), (u + 4, v + 4)])
+    a.wash("4b33696e", [(410, 361), (640, 361), (640, 504), (323, 504)])
+    sky.ground("morning", a.im.crop((132, 360, 452, 504)))
+    street = Art()
+    street.im.paste(a.im.crop((0, 0, 640, 360)))
+    a = street
     a.facade(building(215, "d77650"), 640, 558, van)
     # Rooftops recede behind the bakery; leave a wedge of sky over the bridge.
     for x, y, w, h in [
@@ -572,14 +606,22 @@ def bakery():
     a.box(ink, 453, 106, 14, 20)
     a.box("fcd17c", 455, 109, 10, 13)
     a.poly(ink, (449, 107), (460, 94), (471, 107))
+    # Replay the right-hand branches above the crop without changing the landscape seed.
+    crown = Art(48, 48)
     for j in range(90):
         x = r(0, 640)
         if 240 < x < 441:
             continue
         y = r(-28, 24) + max(0, x - 545) * 0.68
+        if 441 <= x < 480:
+            state = rng.getstate()
+            crown.bush(x - 404, y + 48, 22, leaf)
+            rng.setstate(state)
         a.bush(x, y, 22, leaf)
         if j % 2:
             a.vine(x, y + 14, r(15, 49), leaf, ["814684", "f5b6e4", "bb75cf"])
+    sky.im.paste(exposure(crown.im, "morning"), (272, 552))
+    sky.save("morning-sky")
     for j in range(48):
         x = pick([r(0, 85), r(560, 640)])
         y = r(322, 372)

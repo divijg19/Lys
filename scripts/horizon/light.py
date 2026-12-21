@@ -4,7 +4,7 @@ from art import mix
 from PIL import Image
 
 
-def exposure(image, phase):
+def exposure(image, phase, *, offset=0):
     # Amber and violet ramps split at the halftone. Restrict the palette
     # shift to the scenery: the passengers and door strips are separate.
     dark, mid, high = {
@@ -19,13 +19,15 @@ def exposure(image, phase):
         mix(dark, mid, i / 16) if i < 16 else mix(mid, high, (i - 16) / 15)
         for i in range(32)
     ]
-    target = Image.new("RGBA", (640, image.height + 360))
+    height = min(360, image.height)
+    target = Image.new("RGBA", (image.width, image.height + height))
     target.paste(image)
-    plate = image.crop((0, 0, 640, 360))
+    plate = image.crop((0, 0, image.width, height))
     out = plate.load()
-    for y in range(360):
-        for x in range(640):
-            red, green, blue, alpha = out[x, y]
+    for row in range(height):
+        y = row + offset
+        for x in range(image.width):
+            red, green, blue, alpha = out[x, row]
             if not alpha:
                 continue
             lit = red > 245 and 145 < green and blue < 170
@@ -42,6 +44,6 @@ def exposure(image, phase):
                 level = min(31, level + 3)
             if phase == "evening" and y > 220:
                 level = max(0, level - 5)
-            out[x, y] = (*colors[level], alpha)
+            out[x, row] = (*colors[level], alpha)
     target.paste(plate, (0, image.height))
     return target

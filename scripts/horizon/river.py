@@ -142,7 +142,9 @@ def span(a, left, right):
 def crossing():
     rng.seed(715)
     sky = Art()
-    sky.sky("early-morning", ["635099", "f89688", "ffe795", "eb8b8c", "ffc788"])
+    sky.sky("early-morning", ["635099", "f89688", "ffe795", "eb8b8c", "ffc788"]).save(
+        "early-morning-sky"
+    )
     a = Art()
     lamps = Art(640, 64)
     for j, c in enumerate(["cc7986", "ad6683", "724777"]):

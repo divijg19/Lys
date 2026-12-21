@@ -226,6 +226,21 @@
     --radius: 2rem;
   }
 
+  /* Match the saved theme before the navbar hydrates. */
+  [data-theme-indicator] {
+    display: none;
+  }
+  [data-theme="light"] [data-theme-indicator="light"],
+  [data-theme="dark"] [data-theme-indicator="dark"],
+  [data-theme="ethereal"] [data-theme-indicator="ethereal"],
+  [data-theme="cyberpunk"] [data-theme-indicator="cyberpunk"],
+  [data-theme="horizon"] [data-theme-indicator="horizon"],
+  [data-theme="mirage"] [data-theme-indicator="mirage"],
+  [data-theme="simple"] [data-theme-indicator="simple"],
+  :root:not([data-theme]) [data-theme-indicator="light"] {
+    display: flex;
+  }
+
   /* --- Theme 5: Horizon --- */
   [data-theme="horizon"] [data-section="hero"] {
     background: radial-gradient(

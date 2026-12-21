@@ -194,7 +194,8 @@ export function bay(c: Brush, land: HTMLImageElement, night: boolean, t: number,
   c.fill();
   // Arrive from the lower beach, pause facing the sea, leave downstage.
   const lap = (t + 17) % 62;
-  for (let i = 0; i < 32; i++) {
+  const portrait = c.canvas.height > 360;
+  for (let i = 0; i < (portrait ? 43 : 32); i++) {
     const at = i < 16 ? 18 - (i + 0.5) * 0.66 : 26 + (i - 15.5) * 0.66;
     const age = lap - at;
     if (age < 0 || age > 20) continue;
@@ -209,7 +210,7 @@ export function bay(c: Brush, land: HTMLImageElement, night: boolean, t: number,
     c.fillRect(u + 4, v - 1, 2, 1);
   }
   c.globalAlpha = 1;
-  if (lap < 43) {
+  if (lap < (portrait ? 47 : 43)) {
     const { dx, scale, y } = beachWalk(lap);
     const pose = dx
       ? stride(396 - dx / (0.48 + 0.001 * (y - 255)))
@@ -380,9 +381,10 @@ export function paint(
   phase: DayPhase,
   minutes: number,
   t: number,
-  narrow: boolean,
+  portraitLeft: number | undefined,
   cropTop = 0
 ) {
+  const narrow = portraitLeft !== undefined;
   const p = (minutes % 240) / 240;
   const hour = Math.floor(p * 4);
   const stops = lighting[phase];
@@ -479,11 +481,21 @@ export function paint(
     c.fillRect(0, 175, 640, 185);
     reflections(c, x, t, phase, solar.light, water);
   }
+  const bakeryPortrait = narrow && phase === "morning";
+  if (bakeryPortrait) {
+    c.drawImage(sky, 0, 504, 144, 144, portraitLeft, 0, 144, 144);
+    // The crown continues the landscape canopy above y=0 in both exposures.
+    c.drawImage(sky, 272, 552, 48, 48, 404, -48, 48, 48);
+  }
   c.drawImage(land, 0, 0, 640, 360, 0, 0, 640, 360);
   const exposure = blend(1);
+  const ground = narrow && (phase === "morning" || dusk);
+  if (ground) c.drawImage(sky, 320, 360, 320, 144, portraitLeft, 360, 320, 144);
   if (exposure > 0) {
     c.globalAlpha = exposure;
     c.drawImage(land, 0, land.naturalHeight - 360, 640, 360, 0, 0, 640, 360);
+    if (bakeryPortrait) c.drawImage(sky, 272, 600, 48, 48, 404, -48, 48, 48);
+    if (ground) c.drawImage(sky, 320, 504, 320, 144, portraitLeft, 360, 320, 144);
     c.globalAlpha = 1;
   }
   if (dawn) {
@@ -543,7 +555,7 @@ export function paint(
     }
   }
   c.fillStyle = `rgba(${tint},${blend(2)})`;
-  c.fillRect(0, -144, 640, 504);
+  c.fillRect(0, -144, 640, ground ? 648 : 504);
   if (dawn || dusk) {
     const light = dusk ? p : 1 - p;
     const rim = ease(1 - Math.abs(y - (dawn ? 183 : 175)) / 68);

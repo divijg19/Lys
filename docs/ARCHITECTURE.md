@@ -27,6 +27,14 @@ src/
 
 Single source of truth: `lib/themes.ts` exports `themes` and `THEME_NAMES`. `ThemeProvider` binds names to `data-theme` for CSS variable resolution. `ThemeBackground` selects a scene via `themeScenes` (see `theme/themeScenes.tsx`). The reduced-motion and low-data attributes short-circuit heavy scenes.
 
+## Homepage rendering
+
+Hero, About, Experience and Contact keep their server-rendered sections through
+hydration. Hero starts with the first complete tagline and reserves a line for
+the local greeting. `useSectionMotion` observes sections below the viewport
+and animates their first entry when motion and data preferences allow it.
+The contact form still loads separately within 200 pixels of its slot.
+
 ## Scenes
 
 ### Theme Vistas

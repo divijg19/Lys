@@ -17,7 +17,7 @@ import { SkipLink } from "@/components/layout/SkipLink";
 import { RootPersonJsonLd } from "@/components/seo/RootPersonJsonLd";
 import { ClientThemeBackground } from "@/components/theme/ClientThemeBackground";
 // Framer Motion's MotionConfig supplies global reduced-motion handling for its
-// animation primitives; the static-branch gating lives in `useSectionMotion`.
+// animation primitives.
 import { MotionProvider } from "@/components/theme/MotionProvider";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { geistMono, geistSans } from "@/lib/fonts";
@@ -84,7 +84,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         {/*
           No manual `<link rel="preload">` for the hero photo here.
-          `next/image`'s `priority` on the hero (Hero.tsx / HeroAnimated.tsx) already emits a
+          `next/image`'s `priority` on the hero (Hero.tsx) already emits a
           preload, and unlike a hand-written link it carries `imagesrcset`/`imagesizes`, so it
           points at an optimised candidate rather than the 1.2 MB original. Keeping both meant the
           browser downloaded the raw JPEG *and* the optimised variant, then warned that the
